@@ -2,7 +2,14 @@ html {
     height: 100%;
     margin: 0;
     overflow-y: scroll;
+    scroll-behavior: smooth;
     padding-top: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
 }
 
 body {

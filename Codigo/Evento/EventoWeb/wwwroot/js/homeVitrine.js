@@ -43,9 +43,32 @@
         syncClear();
     }
 
+    function updateRailShellState(shell) {
+        var track = shell ? shell.querySelector(".rail-track") : null;
+        if (!track) return;
+        var maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+        shell.classList.toggle("can-scroll-left", track.scrollLeft > 4);
+        shell.classList.toggle("can-scroll-right", maxScroll > 4 && track.scrollLeft < maxScroll - 4);
+    }
+
+    function updateAllRailShells() {
+        document.querySelectorAll(".rail-shell").forEach(updateRailShellState);
+    }
+
     function initRailArrows() {
         var container = document.getElementById("catalogo");
         if (!container) return;
+
+        document.querySelectorAll(".rail-shell").forEach(function (shell) {
+            var track = shell.querySelector(".rail-track");
+            if (!track) return;
+            track.addEventListener("scroll", function () {
+                updateRailShellState(shell);
+            }, { passive: true });
+            updateRailShellState(shell);
+        });
+
+        window.addEventListener("resize", updateAllRailShells, { passive: true });
 
         container.addEventListener("click", function (ev) {
             var scrollBtn = ev.target.closest("[data-scroll-rail]");
@@ -53,7 +76,45 @@
             var rail = document.getElementById("rail-" + scrollBtn.dataset.scrollRail);
             if (!rail) return;
             var dir = Number(scrollBtn.dataset.dir) || 1;
-            rail.scrollBy({ left: dir * 340, behavior: "smooth" });
+            var step = Math.max(320, Math.round(rail.clientWidth * 0.72));
+            rail.scrollBy({ left: dir * step, behavior: "smooth" });
+        });
+    }
+
+    function initScrollReveal() {
+        var targets = Array.from(document.querySelectorAll(".vitrine-prateleiras > section, .org-band"));
+        if (targets.length === 0) return;
+
+        var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reducedMotion || !("IntersectionObserver" in window)) {
+            targets.forEach(function (el) {
+                el.classList.add("is-revealed");
+            });
+            return;
+        }
+
+        targets.forEach(function (el) {
+            var rect = el.getBoundingClientRect();
+            if (rect.top < window.innerHeight * 0.92) {
+                el.classList.add("borala-reveal", "is-revealed");
+            } else {
+                el.classList.add("borala-reveal");
+            }
+        });
+
+        var observer = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add("is-revealed");
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.08, rootMargin: "0px 0px -32px 0px" });
+
+        targets.forEach(function (el) {
+            if (!el.classList.contains("is-revealed")) {
+                observer.observe(el);
+            }
         });
     }
 
@@ -161,6 +222,7 @@
             if (!isFiltered) {
                 shelves.hidden = false;
                 filteredSection.hidden = true;
+                window.requestAnimationFrame(updateAllRailShells);
                 return;
             }
 
@@ -254,6 +316,7 @@
         initStickyHeader();
         initHeroSearch();
         initRailArrows();
+        initScrollReveal();
         initImageFallbacks();
         initVitrineFilters();
     });

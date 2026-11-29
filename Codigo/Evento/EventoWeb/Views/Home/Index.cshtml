@@ -221,14 +221,6 @@
                             </p>
                         </div>
                         <div class="shelf-actions">
-                            <div class="rail-arrows">
-                                <button type="button" class="rail-btn" data-scroll-rail="destaque" data-dir="-1" aria-label="Rolar para a esquerda">
-                                    <i class="bi bi-chevron-left" aria-hidden="true"></i>
-                                </button>
-                                <button type="button" class="rail-btn" data-scroll-rail="destaque" data-dir="1" aria-label="Rolar para a direita">
-                                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
-                                </button>
-                            </div>
                             <a asp-controller="Home"
                                asp-action="Buscar"
                                asp-route-Estado="@(string.IsNullOrWhiteSpace(estadoAtivo) ? null : estadoAtivo)"
@@ -238,38 +230,46 @@
                             </a>
                         </div>
                     </div>
-                    <div class="rail-track" id="rail-destaque">
-                        @foreach (var evento in primeiraPrateleira.Take(LimitePrateleira))
-                        {
-                            <partial name="_EventoCard" model="new EventoCardViewModel { Evento = evento, IsRail = true, IsGerenciado = eventosGerenciadosIds.Contains(evento.Id) }" />
-                        }
-                        @if (eventos.Count > LimitePrateleira)
-                        {
-                            <a asp-controller="Home"
-                               asp-action="Buscar"
-                               asp-route-Estado="@(string.IsNullOrWhiteSpace(estadoAtivo) ? null : estadoAtivo)"
-                               class="card-ver-mais">
-                                <div class="card-ver-mais-top">
-                                    <span class="card-ver-mais-badge">
-                                        <i class="bi bi-stars" aria-hidden="true"></i>
-                                        <span>@(personalizadoPorInteresse ? "Recomendações" : "Próximos eventos")</span>
-                                    </span>
-                                </div>
-                                <div class="card-ver-mais-center">
-                                    <div class="card-ver-mais-icon">
-                                        <i class="bi bi-grid-fill" aria-hidden="true"></i>
+                    <div class="rail-shell" data-rail-shell="destaque">
+                        <button type="button" class="rail-side-btn rail-side-prev" data-scroll-rail="destaque" data-dir="-1" aria-label="Retroceder próximos eventos">
+                            <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                        </button>
+                        <div class="rail-track" id="rail-destaque">
+                            @foreach (var evento in primeiraPrateleira.Take(LimitePrateleira))
+                            {
+                                <partial name="_EventoCard" model="new EventoCardViewModel { Evento = evento, IsRail = true, IsGerenciado = eventosGerenciadosIds.Contains(evento.Id) }" />
+                            }
+                            @if (eventos.Count > LimitePrateleira)
+                            {
+                                <a asp-controller="Home"
+                                   asp-action="Buscar"
+                                   asp-route-Estado="@(string.IsNullOrWhiteSpace(estadoAtivo) ? null : estadoAtivo)"
+                                   class="card-ver-mais">
+                                    <div class="card-ver-mais-top">
+                                        <span class="card-ver-mais-badge">
+                                            <i class="bi bi-stars" aria-hidden="true"></i>
+                                            <span>@(personalizadoPorInteresse ? "Recomendações" : "Próximos eventos")</span>
+                                        </span>
                                     </div>
-                                    <h3 class="card-ver-mais-title">Ver mais eventos</h3>
-                                    <p class="card-ver-mais-text">Explore todas as opções recomendadas para você</p>
-                                </div>
-                                <div class="card-ver-mais-bottom">
-                                    <span class="card-ver-mais-action">
-                                        <span>Explorar tudo</span>
-                                        <i class="bi bi-arrow-right" aria-hidden="true"></i>
-                                    </span>
-                                </div>
-                            </a>
-                        }
+                                    <div class="card-ver-mais-center">
+                                        <div class="card-ver-mais-icon">
+                                            <i class="bi bi-grid-fill" aria-hidden="true"></i>
+                                        </div>
+                                        <h3 class="card-ver-mais-title">Ver mais eventos</h3>
+                                        <p class="card-ver-mais-text">Explore todas as opções recomendadas para você</p>
+                                    </div>
+                                    <div class="card-ver-mais-bottom">
+                                        <span class="card-ver-mais-action">
+                                            <span>Explorar tudo</span>
+                                            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                                        </span>
+                                    </div>
+                                </a>
+                            }
+                        </div>
+                        <button type="button" class="rail-side-btn rail-side-next" data-scroll-rail="destaque" data-dir="1" aria-label="Avançar próximos eventos">
+                            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                        </button>
                     </div>
                 </section>
 
@@ -294,14 +294,6 @@
                                 </p>
                             </div>
                             <div class="shelf-actions">
-                                <div class="rail-arrows">
-                                    <button type="button" class="rail-btn" data-scroll-rail="@railId" data-dir="-1" aria-label="Rolar @tituloPrateleira para a esquerda">
-                                        <i class="bi bi-chevron-left" aria-hidden="true"></i>
-                                    </button>
-                                    <button type="button" class="rail-btn" data-scroll-rail="@railId" data-dir="1" aria-label="Rolar @tituloPrateleira para a direita">
-                                        <i class="bi bi-chevron-right" aria-hidden="true"></i>
-                                    </button>
-                                </div>
                                 <a asp-controller="Home"
                                    asp-action="Buscar"
                                    asp-route-IdTipoEvento="@tipo.Id"
@@ -312,39 +304,47 @@
                                 </a>
                             </div>
                         </div>
-                        <div class="rail-track" id="rail-@railId">
-                            @foreach (var evento in eventosDoTipo.Take(LimitePrateleira))
-                            {
-                                <partial name="_EventoCard" model="new EventoCardViewModel { Evento = evento, IsRail = true, IsGerenciado = eventosGerenciadosIds.Contains(evento.Id) }" />
-                            }
-                            @if (eventosDoTipo.Count > LimitePrateleira)
-                            {
-                                <a asp-controller="Home"
-                                   asp-action="Buscar"
-                                   asp-route-IdTipoEvento="@tipo.Id"
-                                   asp-route-Estado="@(string.IsNullOrWhiteSpace(estadoAtivo) ? null : estadoAtivo)"
-                                   class="card-ver-mais">
-                                    <div class="card-ver-mais-top">
-                                        <span class="card-ver-mais-badge">
-                                            <i class="bi @iconeTipo" aria-hidden="true"></i>
-                                            <span>@tituloPrateleira</span>
-                                        </span>
-                                    </div>
-                                    <div class="card-ver-mais-center">
-                                        <div class="card-ver-mais-icon">
-                                            <i class="bi @iconeTipo" aria-hidden="true"></i>
+                        <div class="rail-shell" data-rail-shell="@railId">
+                            <button type="button" class="rail-side-btn rail-side-prev" data-scroll-rail="@railId" data-dir="-1" aria-label="Retroceder @tituloPrateleira">
+                                <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                            </button>
+                            <div class="rail-track" id="rail-@railId">
+                                @foreach (var evento in eventosDoTipo.Take(LimitePrateleira))
+                                {
+                                    <partial name="_EventoCard" model="new EventoCardViewModel { Evento = evento, IsRail = true, IsGerenciado = eventosGerenciadosIds.Contains(evento.Id) }" />
+                                }
+                                @if (eventosDoTipo.Count > LimitePrateleira)
+                                {
+                                    <a asp-controller="Home"
+                                       asp-action="Buscar"
+                                       asp-route-IdTipoEvento="@tipo.Id"
+                                       asp-route-Estado="@(string.IsNullOrWhiteSpace(estadoAtivo) ? null : estadoAtivo)"
+                                       class="card-ver-mais">
+                                        <div class="card-ver-mais-top">
+                                            <span class="card-ver-mais-badge">
+                                                <i class="bi @iconeTipo" aria-hidden="true"></i>
+                                                <span>@tituloPrateleira</span>
+                                            </span>
                                         </div>
-                                        <h3 class="card-ver-mais-title">Ver mais @tituloPrateleira.ToLowerInvariant()</h3>
-                                        <p class="card-ver-mais-text">Explore todos os @tituloPrateleira.ToLowerInvariant() disponíveis</p>
-                                    </div>
-                                    <div class="card-ver-mais-bottom">
-                                        <span class="card-ver-mais-action">
-                                            <span>Explorar tudo</span>
-                                            <i class="bi bi-arrow-right" aria-hidden="true"></i>
-                                        </span>
-                                    </div>
-                                </a>
-                            }
+                                        <div class="card-ver-mais-center">
+                                            <div class="card-ver-mais-icon">
+                                                <i class="bi @iconeTipo" aria-hidden="true"></i>
+                                            </div>
+                                            <h3 class="card-ver-mais-title">Ver mais @tituloPrateleira.ToLowerInvariant()</h3>
+                                            <p class="card-ver-mais-text">Explore todos os @tituloPrateleira.ToLowerInvariant() disponíveis</p>
+                                        </div>
+                                        <div class="card-ver-mais-bottom">
+                                            <span class="card-ver-mais-action">
+                                                <span>Explorar tudo</span>
+                                                <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                                            </span>
+                                        </div>
+                                    </a>
+                                }
+                            </div>
+                            <button type="button" class="rail-side-btn rail-side-next" data-scroll-rail="@railId" data-dir="1" aria-label="Avançar @tituloPrateleira">
+                                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                            </button>
                         </div>
                     </section>
                 }
