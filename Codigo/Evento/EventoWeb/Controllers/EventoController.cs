@@ -25,10 +25,11 @@ namespace EventoWeb.Controllers
         private readonly IAreaInteresseService _areaInteresseService;
         private readonly ISubeventoService _subeventoService;
         private readonly ITipoInscricaoService? _tipoInscricaoService;
+        private readonly IWebHostEnvironment? _webHostEnvironment;
         private readonly IMapper _mapper;
         private readonly UserManager<UsuarioIdentity> _userManager;
 
-        public EventoController(UserManager<UsuarioIdentity> userManager, IEventoService eventoService, IMapper mapper, IEstadosbrasilService estadosbrasilService, IInscricaoService inscricaoService, ITipoeventoService tipoeventoService, IAreaInteresseService areaInteresseService, IPessoaService pessoaService, ISubeventoService subeventoService, ITipoInscricaoService? tipoInscricaoService = null)
+        public EventoController(UserManager<UsuarioIdentity> userManager, IEventoService eventoService, IMapper mapper, IEstadosbrasilService estadosbrasilService, IInscricaoService inscricaoService, ITipoeventoService tipoeventoService, IAreaInteresseService areaInteresseService, IPessoaService pessoaService, ISubeventoService subeventoService, ITipoInscricaoService? tipoInscricaoService = null, IWebHostEnvironment? webHostEnvironment = null)
         {
             _userManager = userManager;
             _tipoEventoService = tipoeventoService;
@@ -40,6 +41,7 @@ namespace EventoWeb.Controllers
             _pessoaService = pessoaService;
             _subeventoService = subeventoService;
             _tipoInscricaoService = tipoInscricaoService;
+            _webHostEnvironment = webHostEnvironment;
         }
 
 
@@ -1190,7 +1192,67 @@ namespace EventoWeb.Controllers
                 return File(imagem, contentType);
             }
 
+            if (!string.IsNullOrEmpty(_webHostEnvironment?.WebRootPath))
+            {
+                var evento = _eventoService.Get(id);
+                var nomeTipo = evento?.IdTipoEvento != null
+                    ? _tipoEventoService.GetNomeById(evento.IdTipoEvento)
+                    : null;
+                var arquivo = ResolverArquivoCapaPadrao(id, evento?.Nome, evento?.Descricao, nomeTipo, evento?.IdTipoEvento);
+                var caminho = Path.Combine(_webHostEnvironment.WebRootPath, "Imagens_Eventos", "capas", arquivo);
+                if (System.IO.File.Exists(caminho))
+                {
+                    return PhysicalFile(caminho, "image/jpeg");
+                }
+            }
+
             return Content(CapaFallbackSvg, "image/svg+xml; charset=utf-8");
+        }
+
+        [NonAction]
+        public static string ResolverArquivoCapaPadrao(uint id, string? nomeEvento, string? descricao, string? nomeTipo, uint? idTipoEvento)
+        {
+            var texto = $"{nomeEvento} {descricao}".ToLowerInvariant();
+            var tipo = (nomeTipo ?? string.Empty).ToLowerInvariant();
+
+            if (ContemAlgum(texto, "stand-up", "standup", "comédia", "comedia", "humor"))
+                return "evt-standup.jpg";
+            if (ContemAlgum(texto, "teatro", "peça", "peca", "cênic", "cenic", "espetáculo", "espetaculo"))
+                return "evt-teatro.jpg";
+            if (ContemAlgum(texto, "coral", "sinfônic", "sinfonic", "orquestra", "religios"))
+                return "evt-coral.jpg";
+            if (ContemAlgum(texto, "show", "música", "musica", "jazz", "rock", "banda", "som da orla"))
+                return "evt-show-jazz.jpg";
+            if (ContemAlgum(texto, "cultural", "folclór", "folclor", "patrimônio", "patrimonio", "literatura", "arte", "feira"))
+                return "evt-cultural.jpg";
+            if (ContemAlgum(texto, "oficina", "design", "ux", "acessibilidade", "empreendedor", "prátic", "pratic"))
+                return "evt-oficina.jpg";
+
+            bool par = id % 2 == 0;
+            if (tipo.Contains("show") || idTipoEvento == 6)
+                return par ? "evt-show-jazz.jpg" : "evt-cultural.jpg";
+            if (tipo.Contains("workshop") || idTipoEvento == 5)
+                return par ? "evt-workshop.jpg" : "evt-oficina.jpg";
+            if (tipo.Contains("congresso") || idTipoEvento == 4)
+                return par ? "hero-congresso.jpg" : "evt-forum-ux.jpg";
+            if (tipo.Contains("simp") || idTipoEvento == 3)
+                return par ? "evt-simposio.jpg" : "evt-forum-ux.jpg";
+            if (tipo.Contains("mini") || tipo.Contains("curso") || idTipoEvento == 2)
+                return par ? "evt-oficina.jpg" : "evt-workshop.jpg";
+            if (tipo.Contains("palestra") || idTipoEvento == 1)
+                return par ? "evt-forum-ux.jpg" : "hero-congresso.jpg";
+
+            return par ? "hero-congresso.jpg" : "evt-simposio.jpg";
+        }
+
+        private static bool ContemAlgum(string texto, params string[] termos)
+        {
+            foreach (var termo in termos)
+            {
+                if (texto.Contains(termo, StringComparison.Ordinal))
+                    return true;
+            }
+            return false;
         }
 
         private static string? DetectarContentTypeImagem(byte[] dados)

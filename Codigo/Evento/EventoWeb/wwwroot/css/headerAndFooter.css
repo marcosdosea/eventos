@@ -178,7 +178,6 @@ header {
     box-shadow: none;
 }
 
-/* Rodapé oficial Boralá */
 .site-footer {
     flex-shrink: 0;
     background: linear-gradient(180deg, #151c7d 0%, #0c1049 100%);

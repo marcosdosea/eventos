@@ -329,9 +329,6 @@ namespace Service
             return _context.Eventos.AsNoTracking();
         }
 
-        /// <summary>
-        /// Retorna os eventos ativos, publicados e vigentes para a vitrine da Home sem trafegar o BLOB da capa.
-        /// </summary>
         public IEnumerable<Evento> GetEventosVitrine(string? uf = null)
         {
             var now = DateTime.Now;
@@ -351,8 +348,12 @@ namespace Service
                 (!e.DataFimInscricao.HasValue || e.DataFimInscricao.Value >= now)
             );
 
+            return ProjetarEventosVitrine(query.OrderBy(e => e.DataInicio ?? e.DataInicioInscricao));
+        }
+
+        private static List<Evento> ProjetarEventosVitrine(IQueryable<Evento> query)
+        {
             var itens = query
-                .OrderBy(e => e.DataInicio ?? e.DataInicioInscricao)
                 .Select(e => new
                 {
                     e.Id,
@@ -406,7 +407,6 @@ namespace Service
                 VagasReservadas = x.VagasReservadas,
                 VagasDisponiveis = x.VagasDisponiveis,
                 CargaHoraria = x.CargaHoraria,
-                // Sinalizador de 1 byte evita trafegar o BLOB inteiro na vitrine mantendo o mapeamento PossuiImagemPortal.
                 ImagemPortal = x.PossuiImagem ? new byte[] { 1 } : null,
                 IdTipoEventoNavigation = x.TipoEvento,
                 IdAreaInteresses = x.AreasInteresse,
@@ -654,69 +654,12 @@ namespace Service
             if (offset >= totalRegistros)
                 return Array.Empty<Evento>();
 
-            var itens = query
-                .OrderBy(e => e.DataInicio ?? e.DataInicioInscricao)
-                .ThenBy(e => e.Id)
-                .Skip((int)offset)
-                .Take(tamanhoPagina)
-                .Select(e => new
-                {
-                    e.Id,
-                    e.Nome,
-                    e.Descricao,
-                    e.DataInicio,
-                    e.DataFim,
-                    e.InscricaoGratuita,
-                    e.Status,
-                    e.DataInicioInscricao,
-                    e.DataFimInscricao,
-                    e.ValorInscricao,
-                    e.EventoPublico,
-                    e.Estado,
-                    e.Cidade,
-                    e.PossuiCertificado,
-                    e.IdTipoEvento,
-                    e.VagasOfertadas,
-                    e.VagasReservadas,
-                    e.VagasDisponiveis,
-                    e.CargaHoraria,
-                    PossuiImagem = e.ImagemPortal != null && e.ImagemPortal.Length > 0,
-                    PossuiSubeventos = e.Subeventos.Any(),
-                    TipoEvento = e.IdTipoEventoNavigation != null
-                        ? new Tipoevento { Id = e.IdTipoEventoNavigation.Id, Nome = e.IdTipoEventoNavigation.Nome }
-                        : null,
-                    AreasInteresse = e.IdAreaInteresses
-                        .Select(a => new Areainteresse { Id = a.Id, Nome = a.Nome })
-                        .ToList()
-                })
-                .ToList();
-
-            return itens.Select(x => new Evento
-            {
-                Id = x.Id,
-                Nome = x.Nome,
-                Descricao = x.Descricao,
-                DataInicio = x.DataInicio,
-                DataFim = x.DataFim,
-                InscricaoGratuita = x.InscricaoGratuita,
-                Status = x.Status,
-                DataInicioInscricao = x.DataInicioInscricao,
-                DataFimInscricao = x.DataFimInscricao,
-                ValorInscricao = x.ValorInscricao,
-                EventoPublico = x.EventoPublico,
-                Estado = x.Estado,
-                Cidade = x.Cidade,
-                PossuiCertificado = x.PossuiCertificado,
-                IdTipoEvento = x.IdTipoEvento,
-                VagasOfertadas = x.VagasOfertadas,
-                VagasReservadas = x.VagasReservadas,
-                VagasDisponiveis = x.VagasDisponiveis,
-                CargaHoraria = x.CargaHoraria,
-                ImagemPortal = x.PossuiImagem ? new byte[] { 1 } : null,
-                IdTipoEventoNavigation = x.TipoEvento,
-                IdAreaInteresses = x.AreasInteresse,
-                Subeventos = x.PossuiSubeventos ? new List<Subevento> { new Subevento { IdEvento = x.Id } } : new List<Subevento>()
-            }).ToList();
+            return ProjetarEventosVitrine(
+                query
+                    .OrderBy(e => e.DataInicio ?? e.DataInicioInscricao)
+                    .ThenBy(e => e.Id)
+                    .Skip((int)offset)
+                    .Take(tamanhoPagina));
         }
 
         public uint VerificarPerfilAtual(IList<string> roles, String perfilAtivo, uint idPapel)

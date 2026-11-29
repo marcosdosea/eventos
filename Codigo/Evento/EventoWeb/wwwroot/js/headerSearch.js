@@ -1,5 +1,3 @@
-// headerSearch.js
-
 function toggleClearButton() {
     var input = document.getElementById('headerSearchInput');
     var btnClear = document.getElementById('btnClearSearch');

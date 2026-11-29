@@ -12,31 +12,31 @@
     bool eventoGratuito = ev.InscricaoGratuita == 1 || ev.ValorInscricao == 0;
 
     string statusText;
-    string statusCls;
+    string statusBadgeCls;
     if (inscricaoEncerrada)
     {
-        statusText = "Encerradas";
-        statusCls = "is-urgent";
+        statusText = "Inscrições Encerradas";
+        statusBadgeCls = "borala-badge-closed";
     }
     else if (inscricaoFutura)
     {
         statusText = "Em breve";
-        statusCls = "is-soon";
+        statusBadgeCls = "borala-badge-future";
     }
     else if (ev.VagasOfertadas > 0 && ev.VagasDisponiveis <= 0)
     {
         statusText = "Esgotado";
-        statusCls = "is-urgent";
+        statusBadgeCls = "borala-badge-closed";
     }
     else if (ev.VagasDisponiveis > 0 && ev.VagasDisponiveis <= 10)
     {
         statusText = ev.VagasDisponiveis == 1 ? "Última vaga" : $"Últimas {ev.VagasDisponiveis} vagas";
-        statusCls = "is-urgent";
+        statusBadgeCls = "borala-badge-closed";
     }
     else
     {
-        statusText = "Inscrições abertas";
-        statusCls = "is-open";
+        statusText = "Inscrições Abertas";
+        statusBadgeCls = "borala-badge-open";
     }
 
     var dataReferencia = ev.DataInicio ?? ev.DataInicioInscricao;
@@ -80,7 +80,7 @@
     else
     {
         actionUrl = Url.Action("realizarInscricao", "Inscricao", new { idEvento = ev.Id }) ?? "#";
-        actionText = inscricaoAberta ? "Bora lá" : "Ver detalhes";
+        actionText = inscricaoAberta ? "Bora lá" : "Ver Detalhes";
     }
 }
 
@@ -91,40 +91,28 @@
          data-certificado="@(ev.PossuiCertificado == 1 ? "1" : "0")"
          data-subeventos="@(ev.PossuiSubeventos ? "1" : "0")">
     <div class="card-cover">
-        @if (ev.PossuiImagemPortal)
-        {
-            <img src="@Url.Action("Capa", "Evento", new { id = ev.Id })"
-                 alt="Capa do evento @ev.Nome"
-                 class="card-cover-img"
-                 loading="lazy" />
-        }
-        else
-        {
-            <div class="card-cover-svg card-cover-fallback" aria-hidden="true">
-                <svg class="bg-decor" viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice">
-                    <circle cx="350" cy="30" r="95" fill="#F3D058" />
-                    <circle cx="40" cy="210" r="85" fill="#FFFFFF" />
-                    <path d="M0 175 Q 140 120 260 175 T 400 140" fill="none" stroke="#F3D058" stroke-width="3" />
-                </svg>
-                <div class="fallback-logo-box">
-                    <img src="~/img/LOGOTIPO.png" alt="" />
-                </div>
-                <span class="fallback-caption">@nomeTipo</span>
-            </div>
-        }
+        <img src="@Url.Action("Capa", "Evento", new { id = ev.Id })"
+             alt="Capa do evento @ev.Nome"
+             class="card-cover-img"
+             loading="lazy" />
+        <div class="card-cover-badges">
+            <span class="borala-badge @statusBadgeCls">@statusText</span>
+            <span class="borala-badge tabular-nums @(eventoGratuito ? "borala-badge-free" : "borala-badge-price")">@precoLabel</span>
+        </div>
     </div>
     <div class="card-body">
         <div class="card-top-meta tabular-nums">
-            <span class="card-date">@dataLabel</span>
-            <span class="card-status @statusCls">@statusText</span>
+            <span class="card-date"><i class="bi bi-calendar3 me-1" aria-hidden="true"></i>@dataLabel</span>
         </div>
         <h3 class="card-title">@ev.Nome</h3>
         <p class="card-submeta" title="@metaJoined">@metaJoined</p>
         <div class="card-foot">
-            <span class="card-price tabular-nums @(eventoGratuito ? "is-free" : "")">@precoLabel</span>
-            <a href="@actionUrl" class="card-cta stretched-link">
+            <a href="@actionUrl" class="btn-card-cta stretched-link">
+                @if (Model.IsGerenciado)
+                {
+                    <i class="bi bi-gear" aria-hidden="true"></i>
+                }
                 <span>@actionText</span>
-                <i class="bi bi-chevron-right" aria-hidden="true"></i>
             </a>
         </div>
     </div>

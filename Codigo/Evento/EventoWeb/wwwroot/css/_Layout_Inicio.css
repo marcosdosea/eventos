@@ -1,7 +1,3 @@
-/* ==========================================================================
-   Vitrine Pública Boralá — Síntese Cobalto (Issue #974)
-   ========================================================================== */
-
 :root {
     --blue: #232ed0;
     --blue-hover: #151c7d;
@@ -21,10 +17,6 @@
     --ink: #0f172a;
     --ink-body: #334155;
     --ink-muted: #475569;
-
-    --ok: #047857;
-    --soon: #b45309;
-    --urgent: #b91c1c;
 
     --font-display: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
     --font-body: 'Inter', 'Segoe UI', system-ui, sans-serif;
@@ -54,9 +46,6 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* ==========================================================================
-   Hero
-   ========================================================================== */
 .hero-d {
     position: relative;
     isolation: isolate;
@@ -132,7 +121,6 @@
     max-width: 56ch;
 }
 
-/* Barra de pesquisa no Hero */
 .hero-search-bar {
     width: 100%;
     max-width: 820px;
@@ -265,9 +253,6 @@
     transform: translateY(1px);
 }
 
-/* ==========================================================================
-   Categorias e Filtros Rápidos
-   ========================================================================== */
 .filters-section {
     padding: 28px 0 12px;
 }
@@ -413,9 +398,6 @@
     font-weight: 500;
 }
 
-/* ==========================================================================
-   Prateleiras e Cards de Eventos
-   ========================================================================== */
 .catalog-wrap {
     padding: 20px 0 48px;
 }
@@ -484,6 +466,50 @@
 .rail-btn:hover {
     border-color: var(--blue);
     color: var(--blue);
+}
+
+.btn-ver-todos {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--blue);
+    background-color: #ffffff;
+    border: 1.5px solid var(--blue);
+    padding: 5px 7px 5px 15px;
+    border-radius: 999px;
+    text-decoration: none;
+    box-shadow: 0 2px 6px rgba(35, 46, 208, 0.08);
+    transition: background-color 200ms var(--ease), color 200ms var(--ease), box-shadow 200ms var(--ease), transform 200ms var(--ease);
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.btn-ver-todos-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--blue-soft);
+    color: var(--blue);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    transition: background-color 200ms var(--ease), color 200ms var(--ease), transform 200ms var(--ease);
+}
+
+.btn-ver-todos:hover {
+    color: #ffffff;
+    background-color: var(--blue);
+    box-shadow: 0 6px 16px rgba(35, 46, 208, 0.28);
+    transform: translateY(-2px);
+}
+
+.btn-ver-todos:hover .btn-ver-todos-icon {
+    background: #ffffff;
+    color: var(--blue);
+    transform: translateX(2px);
 }
 
 .btn-soft {
@@ -556,10 +582,11 @@
 
 .rail-track {
     display: flex;
+    align-items: stretch;
     gap: 20px;
     overflow-x: auto;
     scrollbar-width: none;
-    padding-bottom: 8px;
+    padding: 4px 2px 12px;
     scroll-behavior: smooth;
 }
 
@@ -584,7 +611,6 @@
     border-bottom: 1px solid var(--line);
 }
 
-/* Card de evento */
 .borala-card {
     background: var(--card);
     border: 1px solid var(--line);
@@ -592,7 +618,7 @@
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
     transition: transform 180ms var(--ease), box-shadow 180ms var(--ease), border-color 180ms var(--ease);
 }
 
@@ -605,14 +631,24 @@
 .borala-card:hover {
     transform: translateY(-4px);
     border-color: #cbd5e1;
-    box-shadow: 0 14px 30px rgba(15, 23, 42, 0.08);
+    box-shadow: 0 14px 30px rgba(15, 23, 42, 0.09);
 }
 
 .card-cover {
+    position: relative;
     aspect-ratio: 16 / 9;
     width: 100%;
     overflow: hidden;
     background-color: var(--blue-soft);
+}
+
+.card-cover::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(12, 16, 73, 0.52) 0%, rgba(12, 16, 73, 0.08) 46%, transparent 72%);
+    pointer-events: none;
+    z-index: 1;
 }
 
 .card-cover-img {
@@ -624,7 +660,56 @@
 }
 
 .borala-card:hover .card-cover-img {
-    transform: scale(1.03);
+    transform: scale(1.04);
+}
+
+.card-cover-badges {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    right: 10px;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+    pointer-events: none;
+}
+
+.borala-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.15;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.24);
+}
+
+.borala-badge-open {
+    background-color: #198754;
+    color: #ffffff;
+}
+
+.borala-badge-future {
+    background-color: #ffc107;
+    color: #0f172a;
+}
+
+.borala-badge-closed {
+    background-color: #dc3545;
+    color: #ffffff;
+}
+
+.borala-badge-free {
+    background-color: #0dcaf0;
+    color: #0f172a;
+}
+
+.borala-badge-price {
+    background-color: var(--yellow);
+    color: #0f172a;
 }
 
 .card-cover-svg {
@@ -632,17 +717,6 @@
     height: 100%;
     position: relative;
     overflow: hidden;
-    transition: transform 240ms var(--ease);
-}
-
-.borala-card:hover .card-cover-svg {
-    transform: scale(1.03);
-}
-
-.card-cover-svg svg {
-    width: 100%;
-    height: 100%;
-    display: block;
 }
 
 .card-cover-fallback {
@@ -653,23 +727,17 @@
     background: linear-gradient(135deg, #18209e 0%, #232ed0 55%, #3743e6 100%);
 }
 
-.card-cover-fallback svg.bg-decor {
-    position: absolute;
-    inset: 0;
-    opacity: 0.2;
-}
-
 .fallback-logo-box {
     position: relative;
     z-index: 2;
     background: rgba(255, 255, 255, 0.96);
-    border-radius: 16px;
-    padding: 8px 16px;
+    border-radius: 14px;
+    padding: 7px 14px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
 }
 
 .fallback-logo-box img {
-    height: 30px;
+    height: 26px;
     width: auto;
     display: block;
 }
@@ -677,7 +745,7 @@
 .fallback-caption {
     position: relative;
     z-index: 2;
-    margin-top: 8px;
+    margin-top: 6px;
     font-size: 0.75rem;
     font-weight: 600;
     color: rgba(224, 231, 255, 0.92);
@@ -702,23 +770,6 @@
 .card-date {
     font-weight: 700;
     color: var(--blue);
-}
-
-.card-status {
-    font-weight: 600;
-    white-space: nowrap;
-}
-
-.card-status.is-open {
-    color: var(--ok);
-}
-
-.card-status.is-soon {
-    color: var(--soon);
-}
-
-.card-status.is-urgent {
-    color: var(--urgent);
 }
 
 .card-title {
@@ -746,40 +797,184 @@
 .card-foot {
     margin-top: auto;
     padding-top: 14px;
-    border-top: 1px solid var(--line-soft);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
 }
 
-.card-price {
-    font-size: var(--text-sm);
-    font-weight: 700;
-    color: var(--ink);
-}
-
-.card-price.is-free {
-    color: var(--ok);
-}
-
-.card-cta {
+.btn-card-cta {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 9px 16px;
+    border-radius: 10px;
+    background-color: var(--blue);
+    color: #ffffff;
     font-size: var(--text-sm);
     font-weight: 700;
-    color: var(--blue);
     text-decoration: none;
+    transition: background-color 160ms var(--ease), box-shadow 160ms var(--ease);
 }
 
-.card-cta:hover {
+.btn-card-cta:hover {
+    background-color: var(--blue-hover);
+    color: #ffffff;
+    box-shadow: 0 6px 14px rgba(35, 46, 208, 0.25);
+}
+
+.card-ver-mais {
+    width: 308px;
+    min-width: 308px;
+    flex: none;
+    border-radius: 16px;
+    background: linear-gradient(145deg, #18209e 0%, #232ed0 55%, #3e4df3 100%);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    text-align: center;
+    padding: 24px 20px;
+    box-shadow: 0 8px 24px rgba(35, 46, 208, 0.22);
+    transition: transform 240ms var(--ease), box-shadow 240ms var(--ease);
+    text-decoration: none;
+    color: #ffffff;
+}
+
+.card-ver-mais::before {
+    content: "";
+    position: absolute;
+    top: -50px;
+    right: -50px;
+    width: 145px;
+    height: 145px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 70%);
+    pointer-events: none;
+}
+
+.card-ver-mais::after {
+    content: "";
+    position: absolute;
+    bottom: -60px;
+    left: -40px;
+    width: 165px;
+    height: 165px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 70%);
+    pointer-events: none;
+}
+
+.card-ver-mais:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 16px 36px rgba(35, 46, 208, 0.34);
+    color: #ffffff;
+}
+
+.card-ver-mais-top {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    z-index: 2;
+}
+
+.card-ver-mais-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    padding: 5px 14px;
+    border-radius: 999px;
+}
+
+.card-ver-mais-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    z-index: 2;
+    padding: 12px 4px;
+}
+
+.card-ver-mais-icon {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(10px);
+    border: 2px solid rgba(255, 255, 255, 0.45);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.85rem;
+    margin-bottom: 16px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+    transition: transform 240ms var(--ease), background-color 240ms var(--ease);
+}
+
+.card-ver-mais:hover .card-ver-mais-icon {
+    transform: scale(1.08) rotate(6deg);
+    background: rgba(255, 255, 255, 0.28);
+}
+
+.card-ver-mais-title {
+    color: #ffffff;
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    font-weight: 800;
+    margin: 0 0 6px;
+    line-height: 1.25;
+}
+
+.card-ver-mais-text {
+    color: rgba(255, 255, 255, 0.88);
+    font-size: var(--text-sm);
+    margin: 0;
+    line-height: 1.45;
+    max-width: 24ch;
+}
+
+.card-ver-mais-bottom {
+    width: 100%;
+    z-index: 2;
+}
+
+.card-ver-mais-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: var(--text-body);
+    font-weight: 700;
+    color: var(--blue);
+    background: #ffffff;
+    padding: 11px 22px;
+    border-radius: 999px;
+    width: 92%;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+    transition: color 200ms var(--ease), box-shadow 200ms var(--ease);
+}
+
+.card-ver-mais-action i {
+    transition: transform 200ms var(--ease);
+}
+
+.card-ver-mais:hover .card-ver-mais-action {
     color: var(--blue-hover);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
 }
 
-/* ==========================================================================
-   Estado Vazio e Faixa Contextual
-   ========================================================================== */
+.card-ver-mais:hover .card-ver-mais-action i {
+    transform: translateX(4px);
+}
+
 .empty-box {
     background: #ffffff;
     border: 1px solid var(--line);
@@ -844,9 +1039,6 @@
     flex-shrink: 0;
 }
 
-/* ==========================================================================
-   Paginação (Buscar) e Política de Privacidade
-   ========================================================================== */
 .borala-pagination {
     gap: 6px;
 }
@@ -935,9 +1127,6 @@
     gap: 12px;
 }
 
-/* ==========================================================================
-   Responsividade
-   ========================================================================== */
 @media (max-width: 980px) {
     .grid-3 {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -982,7 +1171,8 @@
         display: none;
     }
 
-    .borala-card.is-rail {
+    .borala-card.is-rail,
+    .card-ver-mais {
         width: 276px;
         min-width: 276px;
     }

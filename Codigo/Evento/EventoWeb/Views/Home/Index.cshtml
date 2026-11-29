@@ -6,6 +6,8 @@
     ViewData["FullBleed"] = true;
     ViewData["RodapeCompleto"] = true;
 
+    const int LimitePrateleira = 8;
+
     var eventos = Model?.ToList() ?? new List<EventoModel>();
     bool temEventos = eventos.Count > 0;
 
@@ -18,7 +20,7 @@
 
     var tiposEventos = ViewBag.TiposEventosVitrine as List<Core.Tipoevento> ?? new List<Core.Tipoevento>();
     bool personalizadoPorInteresse = ViewBag.PersonalizadoPorInteresse as bool? == true;
-    var primeiraPrateleira = ViewBag.EventosPrimeiraPrateleira as List<EventoModel> ?? eventos.Take(10).ToList();
+    var primeiraPrateleira = ViewBag.EventosPrimeiraPrateleira as List<EventoModel> ?? eventos.Take(LimitePrateleira).ToList();
 
     var contagemPorTipo = eventos
         .GroupBy(e => e.IdTipoEvento)
@@ -210,7 +212,7 @@
                     <div class="shelf-head">
                         <div>
                             <h2 class="section-h2" id="shelf-destaque">
-                                @(personalizadoPorInteresse ? "Recomendados para você" : "Próximos eventos")
+                                @(personalizadoPorInteresse ? "Recomendações" : "Próximos eventos")
                             </h2>
                             <p class="section-sub">
                                 @(personalizadoPorInteresse
@@ -230,16 +232,43 @@
                             <a asp-controller="Home"
                                asp-action="Buscar"
                                asp-route-Estado="@(string.IsNullOrWhiteSpace(estadoAtivo) ? null : estadoAtivo)"
-                               class="btn-soft">
+                               class="btn-ver-todos">
                                 <span>Ver todos</span>
-                                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                                <span class="btn-ver-todos-icon"><i class="bi bi-arrow-right" aria-hidden="true"></i></span>
                             </a>
                         </div>
                     </div>
                     <div class="rail-track" id="rail-destaque">
-                        @foreach (var evento in primeiraPrateleira)
+                        @foreach (var evento in primeiraPrateleira.Take(LimitePrateleira))
                         {
                             <partial name="_EventoCard" model="new EventoCardViewModel { Evento = evento, IsRail = true, IsGerenciado = eventosGerenciadosIds.Contains(evento.Id) }" />
+                        }
+                        @if (eventos.Count > LimitePrateleira)
+                        {
+                            <a asp-controller="Home"
+                               asp-action="Buscar"
+                               asp-route-Estado="@(string.IsNullOrWhiteSpace(estadoAtivo) ? null : estadoAtivo)"
+                               class="card-ver-mais">
+                                <div class="card-ver-mais-top">
+                                    <span class="card-ver-mais-badge">
+                                        <i class="bi bi-stars" aria-hidden="true"></i>
+                                        <span>@(personalizadoPorInteresse ? "Recomendações" : "Próximos eventos")</span>
+                                    </span>
+                                </div>
+                                <div class="card-ver-mais-center">
+                                    <div class="card-ver-mais-icon">
+                                        <i class="bi bi-grid-fill" aria-hidden="true"></i>
+                                    </div>
+                                    <h3 class="card-ver-mais-title">Ver mais eventos</h3>
+                                    <p class="card-ver-mais-text">Explore todas as opções recomendadas para você</p>
+                                </div>
+                                <div class="card-ver-mais-bottom">
+                                    <span class="card-ver-mais-action">
+                                        <span>Explorar tudo</span>
+                                        <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                                    </span>
+                                </div>
+                            </a>
                         }
                     </div>
                 </section>
@@ -254,6 +283,7 @@
 
                     var tituloPrateleira = PluralizarTipo(tipo.Nome);
                     var railId = $"tipo-{tipo.Id}";
+                    var iconeTipo = ObterIconeTipo(tipo.Nome);
 
                     <section aria-labelledby="shelf-@railId">
                         <div class="shelf-head">
@@ -276,16 +306,44 @@
                                    asp-action="Buscar"
                                    asp-route-IdTipoEvento="@tipo.Id"
                                    asp-route-Estado="@(string.IsNullOrWhiteSpace(estadoAtivo) ? null : estadoAtivo)"
-                                   class="btn-soft">
+                                   class="btn-ver-todos">
                                     <span>Ver todos</span>
-                                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                                    <span class="btn-ver-todos-icon"><i class="bi bi-arrow-right" aria-hidden="true"></i></span>
                                 </a>
                             </div>
                         </div>
                         <div class="rail-track" id="rail-@railId">
-                            @foreach (var evento in eventosDoTipo.Take(10))
+                            @foreach (var evento in eventosDoTipo.Take(LimitePrateleira))
                             {
                                 <partial name="_EventoCard" model="new EventoCardViewModel { Evento = evento, IsRail = true, IsGerenciado = eventosGerenciadosIds.Contains(evento.Id) }" />
+                            }
+                            @if (eventosDoTipo.Count > LimitePrateleira)
+                            {
+                                <a asp-controller="Home"
+                                   asp-action="Buscar"
+                                   asp-route-IdTipoEvento="@tipo.Id"
+                                   asp-route-Estado="@(string.IsNullOrWhiteSpace(estadoAtivo) ? null : estadoAtivo)"
+                                   class="card-ver-mais">
+                                    <div class="card-ver-mais-top">
+                                        <span class="card-ver-mais-badge">
+                                            <i class="bi @iconeTipo" aria-hidden="true"></i>
+                                            <span>@tituloPrateleira</span>
+                                        </span>
+                                    </div>
+                                    <div class="card-ver-mais-center">
+                                        <div class="card-ver-mais-icon">
+                                            <i class="bi @iconeTipo" aria-hidden="true"></i>
+                                        </div>
+                                        <h3 class="card-ver-mais-title">Ver mais @tituloPrateleira.ToLowerInvariant()</h3>
+                                        <p class="card-ver-mais-text">Explore todos os @tituloPrateleira.ToLowerInvariant() disponíveis</p>
+                                    </div>
+                                    <div class="card-ver-mais-bottom">
+                                        <span class="card-ver-mais-action">
+                                            <span>Explorar tudo</span>
+                                            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                                        </span>
+                                    </div>
+                                </a>
                             }
                         </div>
                     </section>
