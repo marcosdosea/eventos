@@ -153,9 +153,9 @@ header {
 .nav-link.opcao,
 .dropdown-item {
     color: #0f172a !important;
-    font-size: 1rem;
+    font-size: 20px;
     font-style: normal;
-    font-weight: 500;
+    font-weight: 400;
     line-height: 150%;
     display: flex;
     align-items: center;
