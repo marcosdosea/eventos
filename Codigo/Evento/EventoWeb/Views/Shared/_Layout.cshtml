@@ -4,14 +4,18 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(ViewData["Title"] != null ? $"{ViewData["Title"]} - Boralá" : "Boralá")</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" type="text/css" href="~/css/style.css" asp-append-version="true">
-    <link rel="stylesheet" type="text/css" href="~/css/headerAndFooter.css">
+    <link rel="stylesheet" type="text/css" href="~/css/headerAndFooter.css" asp-append-version="true">
     <link rel="stylesheet" type="text/css" href="~/css/headerSearch.css" asp-append-version="true">
     <link rel="stylesheet" type="text/css" href="~/css/location.css" asp-append-version="true">
-    <link rel="stylesheet"
-          href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.10.0/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    @await RenderSectionAsync("Styles", required: false)
 </head>
 
 <body>
@@ -24,32 +28,41 @@
         bool isIdentityLoginOrRegister = (area == "identity" || controller == "account") &&
                                          (page?.Contains("login") == true || page?.Contains("register") == true || action == "login" || action == "register");
 
+        bool isHomeIndex = controller == "home" && action == "index";
+        bool isFullBleed = ViewData["FullBleed"] as bool? == true;
+
         bool showLocation = (controller == "home" && (action == "index" || action == "buscar")) ||
                             (controller == "inscricao" && (action == "realizarinscricao" || action == "minhasinscricoes" || action == "realizarinscricaolote")) ||
-                            isIdentityLoginOrRegister; 
+                            isIdentityLoginOrRegister;
     }
-    <header class="p-3 mb-3 border-bottom sticky-top bg-white">
-        <div class="container">
+    <header class="borala-header @(isFullBleed ? "borala-header-vitrine mb-0" : "mb-3 border-bottom") sticky-top" id="siteHeader">
+        <div class="@(isFullBleed ? "borala-wrap" : "container")">
             <nav class="navbar navbar-expand-xl navbar-light p-0">
                 <div class="w-100 d-flex flex-wrap align-items-center justify-content-between">
                     <div class="logo me-3">
                         <a href="/" title="Ir para a página inicial">
-                            <img src="/img/LOGOTIPO.png" alt="Logotipo" />
+                            <img src="/img/LOGOTIPO.png" alt="Boralá Eventos" />
                         </a>
                     </div>
-                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Alternar navegação">
                         <span class="navbar-toggler-icon"></span>
                     </button>
                     <div class="collapse navbar-collapse justify-content-between" id="navbarSupportedContent">
                         @{
-                            var showSearch = ViewContext.RouteData.Values["controller"]?.ToString() == "Home" &&
-                                             (ViewContext.RouteData.Values["action"]?.ToString() == "Index" || ViewContext.RouteData.Values["action"]?.ToString() == "Buscar") ||
-                                              isIdentityLoginOrRegister;
+                            var showSearch = (controller == "home" && action == "buscar") || isIdentityLoginOrRegister;
                         }
                         @if (showSearch)
                         {
                             <div class="d-flex align-items-center justify-content-center justify-content-xl-start flex-grow-1 my-2 my-xl-0 mx-xl-3">
                                 <partial name="_HeaderSearch" />
+                            </div>
+                        }
+                        else if (isHomeIndex)
+                        {
+                            <div class="borala-header-nav my-2 my-xl-0">
+                                <a href="#explorar">Programação</a>
+                                <a href="#catalogo">Categorias</a>
+                                <a href="#organizadores">Para organizadores</a>
                             </div>
                         }
                         else
@@ -61,8 +74,8 @@
                             @if (showLocation)
                             {
                                 <div class="nav-item">
-                                    <button type="button" class="btn-location-header" onclick="openLocationModal()" aria-label="Localização">
-                                        <i class="bi bi-geo-alt-fill"></i>
+                                    <button type="button" class="btn-location-header" onclick="openLocationModal()" aria-label="Alterar localização">
+                                        <i class="bi bi-geo-alt-fill" aria-hidden="true"></i>
                                         <span id="headerLocationText" data-server-resolved="@ViewBag.EstadoAtivo" data-server-resolved-cidade="@ViewBag.CidadeAtiva">@(ViewBag.NomeEstadoAtivo as string ?? "Todo o Brasil")</span>
                                     </button>
                                 </div>
@@ -89,18 +102,26 @@
         </div>
     </header>
 
-    <div class="container conteudo">
-        <main role="main" class="pb-3">
+    @if (isFullBleed)
+    {
+        <main role="main" class="conteudo borala-fullbleed-main">
             @RenderBody()
         </main>
-    </div>
-    
+    }
+    else
+    {
+        <div class="container conteudo">
+            <main role="main" class="pb-3">
+                @RenderBody()
+            </main>
+        </div>
+    }
 
     @if (showLocation)
     {
         <partial name="_LocationModal" />
     }
-    <partial name="_SelecionarPerfil" model="null" />
+    <partial name="_SelecionarPerfil" model="@(TempData["SelecionarPerfil"]?.ToString() ?? "false")" />
     <partial name="_Footer" />
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
@@ -108,6 +129,7 @@
     <script src="~/js/site.js" asp-append-version="true"></script>
     <script src="~/js/formHelpers.js"></script>
     <script src="~/js/headerSearch.js" asp-append-version="true"></script>
+    <script src="~/js/modalSelecionarPerfil.js"></script>
     <script src="~/js/location.js" asp-append-version="true"></script>
     <script src="~/js/FormatarCampoCadastro.js" asp-append-version="true"></script>
 

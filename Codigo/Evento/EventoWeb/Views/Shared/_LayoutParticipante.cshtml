@@ -5,24 +5,31 @@
 <head>
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>@(ViewData["Title"] != null ? $"{ViewData["Title"]} - Boralá" : "Boralá")</title>
+	<link rel="preconnect" href="https://fonts.googleapis.com" />
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
 	<link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
 	<link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-	<link rel="stylesheet" type="text/css" href="~/css/style.css">
-	<link rel="stylesheet" type="text/css" href="~/css/headerAndFooter.css">
+	<link rel="stylesheet" type="text/css" href="~/css/style.css" asp-append-version="true">
+	<link rel="stylesheet" type="text/css" href="~/css/headerAndFooter.css" asp-append-version="true">
 	<link rel="stylesheet" type="text/css" href="~/css/headerSearch.css" asp-append-version="true">
 	<link rel="stylesheet" type="text/css" href="~/css/location.css" asp-append-version="true">
-	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.10.0/font/bootstrap-icons.min.css">
+	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+	@await RenderSectionAsync("Styles", required: false)
 </head>
 
 <body>
     @{
         var controller = ViewContext.RouteData.Values["controller"]?.ToString()?.ToLower();
         var action = ViewContext.RouteData.Values["action"]?.ToString()?.ToLower();
+        bool isHomeIndex = controller == "home" && action == "index";
+        bool isFullBleed = ViewData["FullBleed"] as bool? == true;
         bool showLocation = (controller == "home" && (action == "index" || action == "buscar")) ||
                             (controller == "inscricao" && (action == "realizarinscricao" || action == "minhasinscricoes" || action == "realizarinscricaolote"));
     }
-    <header class="p-3 mb-3 border-bottom sticky-top bg-white">
-        <div class="container">
+    <header class="borala-header @(isFullBleed ? "borala-header-vitrine mb-0" : "mb-3 border-bottom") sticky-top" id="siteHeader">
+        <div class="@(isFullBleed ? "borala-wrap" : "container")">
             <nav class="navbar navbar-light p-0 w-100">
                 <div class="w-100 d-flex justify-content-between align-items-center flex-wrap flex-lg-nowrap">
                     
@@ -50,13 +57,21 @@
 
                         <div class="logo">
                             <a href="@Url.Action("Index", "Home", new { area = "", vitrine = true })" title="Ir para a página inicial">
-                                <img src="/img/LOGOTIPO.png" alt="Logotipo" />
+                                <img src="/img/LOGOTIPO.png" alt="Boralá Eventos" />
                             </a>
                         </div>
+
+                        @if (isHomeIndex)
+                        {
+                            <div class="borala-header-nav d-none d-lg-flex ms-4">
+                                <a href="#explorar">Programação</a>
+                                <a href="#catalogo">Categorias</a>
+                                <a asp-controller="Inscricao" asp-action="MinhasInscricoes">Minhas Inscrições</a>
+                            </div>
+                        }
                         
                         @{
-                            var showSearch = ViewContext.RouteData.Values["controller"]?.ToString() == "Home" && 
-                                             (ViewContext.RouteData.Values["action"]?.ToString() == "Index" || ViewContext.RouteData.Values["action"]?.ToString() == "Buscar");
+                            var showSearch = controller == "home" && action == "buscar";
                         }
                     </div>
                     
@@ -114,11 +129,20 @@
         </div>
     </header>
 
-    <div class="container conteudo">
-        <main role="main" class="pb-3">
+    @if (isFullBleed)
+    {
+        <main role="main" class="conteudo borala-fullbleed-main">
             @RenderBody()
         </main>
-    </div>
+    }
+    else
+    {
+        <div class="container conteudo">
+            <main role="main" class="pb-3">
+                @RenderBody()
+            </main>
+        </div>
+    }
 
     @if (showLocation)
     {
@@ -142,7 +166,7 @@
             </div>
         </footer>
     }
-    <partial name="_SelecionarPerfil" model="null" />
+    <partial name="_SelecionarPerfil" model="@(TempData["SelecionarPerfil"]?.ToString() ?? "false")" />
     <!-- Scripts na ordem correta -->
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>

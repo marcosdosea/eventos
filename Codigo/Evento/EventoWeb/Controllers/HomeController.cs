@@ -44,6 +44,29 @@ namespace EventoWeb.Controllers
             public string? Cidade { get; set; }
             public bool Manual { get; set; }
             public string NomeExibicao { get; set; } = "Todo o Brasil";
+            public string NomeHero { get; set; } = "todo o Brasil";
+            public string NomeCurto { get; set; } = "Todo o Brasil";
+        }
+
+        private static string FormatarNomeHeroLocalizacao(string? uf, string? nomeEstado, string? cidade)
+        {
+            if (!string.IsNullOrWhiteSpace(cidade))
+            {
+                return cidade.Trim();
+            }
+
+            if (string.IsNullOrWhiteSpace(uf) || string.IsNullOrWhiteSpace(nomeEstado))
+            {
+                return "todo o Brasil";
+            }
+
+            var nome = nomeEstado.Trim();
+            return uf.Trim().ToUpperInvariant() switch
+            {
+                "RJ" or "RN" or "RS" or "DF" or "ES" or "MA" or "MT" or "MS" or "PA" or "PR" or "PI" or "TO" or "AC" or "AP" or "AM" or "CE" => $"o {nome}",
+                "BA" or "PB" => $"a {nome}",
+                _ => nome
+            };
         }
 
         public LocalizacaoAtivaModel ObterLocalizacaoAtiva(string? ufParam = null, string? cidadeParam = null)
@@ -54,7 +77,7 @@ namespace EventoWeb.Controllers
                 if (ufTrim.Equals("TODOS", StringComparison.OrdinalIgnoreCase) ||
                     ufTrim.Equals("BR", StringComparison.OrdinalIgnoreCase))
                 {
-                    return new LocalizacaoAtivaModel { Estado = null, Cidade = null, Manual = false, NomeExibicao = "Todo o Brasil" };
+                    return new LocalizacaoAtivaModel { Estado = null, Cidade = null, Manual = false, NomeExibicao = "Todo o Brasil", NomeHero = "todo o Brasil", NomeCurto = "Todo o Brasil" };
                 }
 
                 var ufUpper = ufTrim.ToUpper();
@@ -73,7 +96,9 @@ namespace EventoWeb.Controllers
                             Estado = ufUpper,
                             Cidade = cidadeLimpa,
                             Manual = false,
-                            NomeExibicao = nomeExibicao
+                            NomeExibicao = nomeExibicao,
+                            NomeHero = FormatarNomeHeroLocalizacao(ufUpper, estadoValido.Nome, cidadeLimpa),
+                            NomeCurto = cidadeLimpa ?? estadoValido.Nome ?? ufUpper
                         };
                     }
                 }
@@ -81,7 +106,7 @@ namespace EventoWeb.Controllers
                 {
                     _logger?.LogWarning(ex, "Erro ao validar UF fornecida na requisição.");
                 }
-                return new LocalizacaoAtivaModel { Estado = null, Cidade = null, Manual = false, NomeExibicao = "Todo o Brasil" };
+                return new LocalizacaoAtivaModel { Estado = null, Cidade = null, Manual = false, NomeExibicao = "Todo o Brasil", NomeHero = "todo o Brasil", NomeCurto = "Todo o Brasil" };
             }
 
             UserLocationCookieModel? cookieLocation = null;
@@ -125,7 +150,9 @@ namespace EventoWeb.Controllers
                                 Estado = ufUpper,
                                 Cidade = cidadeLimpa,
                                 Manual = cookieLocation.Manual ?? true,
-                                NomeExibicao = nomeExibicao
+                                NomeExibicao = nomeExibicao,
+                                NomeHero = FormatarNomeHeroLocalizacao(ufUpper, estadoValido.Nome, cidadeLimpa),
+                                NomeCurto = cidadeLimpa ?? estadoValido.Nome ?? ufUpper
                             };
                         }
                     }
@@ -135,10 +162,10 @@ namespace EventoWeb.Controllers
                     }
                 }
 
-                return new LocalizacaoAtivaModel { Estado = null, Cidade = null, Manual = true, NomeExibicao = "Todo o Brasil" };
+                return new LocalizacaoAtivaModel { Estado = null, Cidade = null, Manual = true, NomeExibicao = "Todo o Brasil", NomeHero = "todo o Brasil", NomeCurto = "Todo o Brasil" };
             }
 
-            return new LocalizacaoAtivaModel { Estado = null, Cidade = null, Manual = false, NomeExibicao = "Todo o Brasil" };
+            return new LocalizacaoAtivaModel { Estado = null, Cidade = null, Manual = false, NomeExibicao = "Todo o Brasil", NomeHero = "todo o Brasil", NomeCurto = "Todo o Brasil" };
         }
 
         public string? ObterEstadoAtivo(string? ufParam = null)
@@ -193,39 +220,137 @@ namespace EventoWeb.Controllers
             var listarEventos = _eventoService.GetEventosVitrine(estadoAtivo).ToList();
             var listarEventosModel = _mapper.Map<List<EventoModel>>(listarEventos);
 
+            var tiposEventosVitrine = ObterTiposEventosVitrine();
+            var tiposMap = tiposEventosVitrine.ToDictionary(t => t.Id, t => t.Nome ?? "Evento");
+
             foreach (var evento in listarEventosModel)
             {
                 evento.Descricao = string.IsNullOrWhiteSpace(evento.Descricao) ? string.Empty : evento.Descricao;
-            }
-
-
-            var eventosGerenciadosIds = new HashSet<uint>();
-            if (User?.Identity != null && User.Identity.IsAuthenticated && User.IsInRole("GESTOR"))
-            {
-                var userCpf = User.FindFirstValue(ClaimTypes.Name);
-                if (!string.IsNullOrEmpty(userCpf))
+                if (string.IsNullOrWhiteSpace(evento.NomeTipoEvento) && tiposMap.TryGetValue(evento.IdTipoEvento, out var nomeTipo))
                 {
-                    try
-                    {
-                        foreach (var evento in _eventoService.GetEventByCpf(userCpf, 2))
-                        {
-                            eventosGerenciadosIds.Add(evento.Id);
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger?.LogWarning(ex, "Não foi possível obter os eventos gerenciados pelo usuário na vitrine.");
-                    }
+                    evento.NomeTipoEvento = nomeTipo;
                 }
             }
+
+            var eventosGerenciadosIds = ObterEventosGerenciadosIds();
+            var areasPreferidasIds = ObterAreasInteressePreferidasIds(estadoAtivo);
+            var eventosPorInteresse = areasPreferidasIds.Count > 0
+                ? listarEventosModel.Where(e => e.IdAreaInteresses != null && e.IdAreaInteresses.Any(id => areasPreferidasIds.Contains(id))).ToList()
+                : new List<EventoModel>();
+
+            bool personalizadoPorInteresse = eventosPorInteresse.Count > 0;
+            var primeiraPrateleira = personalizadoPorInteresse
+                ? eventosPorInteresse
+                    .Concat(listarEventosModel.Where(e => !eventosPorInteresse.Any(p => p.Id == e.Id)))
+                    .Take(10)
+                    .ToList()
+                : listarEventosModel.Take(10).ToList();
+
             ViewBag.EventosGerenciadosIds = eventosGerenciadosIds;
+            ViewBag.TiposEventosVitrine = tiposEventosVitrine;
+            ViewBag.PersonalizadoPorInteresse = personalizadoPorInteresse;
+            ViewBag.EventosPrimeiraPrateleira = primeiraPrateleira;
 
             ViewBag.EstadoAtivo = localizacao.Estado;
             ViewBag.CidadeAtiva = localizacao.Cidade;
             ViewBag.NomeEstadoAtivo = localizacao.NomeExibicao;
+            ViewBag.NomeHeroLocalizacao = localizacao.NomeHero;
+            ViewBag.NomeCurtoLocalizacao = localizacao.NomeCurto;
             ViewBag.CategoriasHome = ObterCategoriasHome();
 
             return View(listarEventosModel);
+        }
+
+        private List<Core.Tipoevento> ObterTiposEventosVitrine()
+        {
+            try
+            {
+                return (_tipoEventoService.GetAll() ?? Enumerable.Empty<Core.Tipoevento>())
+                    .Where(t => !string.IsNullOrWhiteSpace(t.Nome))
+                    .OrderBy(t => t.Id)
+                    .ToList();
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogWarning(ex, "Erro ao obter tipos de evento para a vitrine.");
+                return new List<Core.Tipoevento>();
+            }
+        }
+
+        private HashSet<uint> ObterEventosGerenciadosIds()
+        {
+            var ids = new HashSet<uint>();
+            if (User?.Identity == null || !User.Identity.IsAuthenticated || !User.IsInRole("GESTOR"))
+            {
+                return ids;
+            }
+
+            var userCpf = Util.Methods.RemoveNaoNumericos(User.FindFirstValue(ClaimTypes.Name) ?? string.Empty);
+            if (string.IsNullOrEmpty(userCpf))
+            {
+                return ids;
+            }
+
+            try
+            {
+                foreach (var evento in _eventoService.GetEventByCpf(userCpf, 2) ?? Enumerable.Empty<Core.Evento>())
+                {
+                    ids.Add(evento.Id);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogWarning(ex, "Não foi possível obter os eventos gerenciados pelo usuário na vitrine.");
+            }
+
+            return ids;
+        }
+
+        private HashSet<uint> ObterAreasInteressePreferidasIds(string? estadoAtivo)
+        {
+            var ids = new HashSet<uint>();
+            if (User?.Identity == null || !User.Identity.IsAuthenticated)
+            {
+                return ids;
+            }
+
+            var userCpf = Util.Methods.RemoveNaoNumericos(User.FindFirstValue(ClaimTypes.Name) ?? string.Empty);
+            if (string.IsNullOrEmpty(userCpf))
+            {
+                return ids;
+            }
+
+            try
+            {
+                var pessoa = _pessoaService.GetByCpf(userCpf);
+                if (pessoa == null || pessoa.Id == 0)
+                {
+                    return ids;
+                }
+
+                var preferencias = _pessoaService.GetPreferenciasInteresse(pessoa.Id);
+                if (preferencias == null || preferencias.Count == 0)
+                {
+                    return ids;
+                }
+
+                foreach (var pref in preferencias)
+                {
+                    if (pref.TodosEstados == 1 ||
+                        string.IsNullOrWhiteSpace(estadoAtivo) ||
+                        (pref.EstadoEstadosBrasils != null && pref.EstadoEstadosBrasils.Any(e =>
+                            string.Equals(e.Estado?.Trim(), estadoAtivo, StringComparison.OrdinalIgnoreCase))))
+                    {
+                        ids.Add(pref.IdAreaInteresse);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogWarning(ex, "Não foi possível carregar as áreas de interesse do usuário para personalização da vitrine.");
+            }
+
+            return ids;
         }
 
         public Dictionary<string, CategoriaHomeRouteModel> ObterCategoriasHome()
@@ -377,10 +502,20 @@ namespace EventoWeb.Controllers
             eventos = _eventoService.Search(filter, pagina, tamanhoPagina, out totalRegistros);
 
             var eventosModel = _mapper.Map<List<EventoModel>>(eventos);
+            var tiposLista = (_tipoEventoService.GetAll() ?? Enumerable.Empty<Core.Tipoevento>()).OrderBy(t => t.Nome).ToList();
+            var tiposMap = tiposLista.ToDictionary(t => t.Id, t => t.Nome ?? "Evento");
+            foreach (var evento in eventosModel)
+            {
+                if (string.IsNullOrWhiteSpace(evento.NomeTipoEvento) && tiposMap.TryGetValue(evento.IdTipoEvento, out var nomeTipo))
+                {
+                    evento.NomeTipoEvento = nomeTipo;
+                }
+            }
 
-            ViewBag.TiposEventos = new Microsoft.AspNetCore.Mvc.Rendering.SelectList(_tipoEventoService.GetAll().OrderBy(t => t.Nome), "Id", "Nome", filter.IdTipoEvento);
-            ViewBag.AreasInteresse = new Microsoft.AspNetCore.Mvc.Rendering.SelectList(_areaInteresseService.GetAll().OrderBy(a => a.Nome), "Id", "Nome", filter.IdAreaInteresse);
-            ViewBag.Estados = new Microsoft.AspNetCore.Mvc.Rendering.SelectList(_estadosbrasilService.GetAll().OrderBy(e => e.Nome), "Estado", "Nome", filter.Estado);
+            ViewBag.EventosGerenciadosIds = ObterEventosGerenciadosIds();
+            ViewBag.TiposEventos = new Microsoft.AspNetCore.Mvc.Rendering.SelectList(tiposLista, "Id", "Nome", filter.IdTipoEvento);
+            ViewBag.AreasInteresse = new Microsoft.AspNetCore.Mvc.Rendering.SelectList((_areaInteresseService.GetAll() ?? Enumerable.Empty<Core.Areainteresse>()).OrderBy(a => a.Nome), "Id", "Nome", filter.IdAreaInteresse);
+            ViewBag.Estados = new Microsoft.AspNetCore.Mvc.Rendering.SelectList((_estadosbrasilService.GetAll() ?? Enumerable.Empty<Core.Estadosbrasil>()).OrderBy(e => e.Nome), "Estado", "Nome", filter.Estado);
             ViewBag.FiltroAtual = filter;
             
             ViewBag.PaginaAtual = pagina;

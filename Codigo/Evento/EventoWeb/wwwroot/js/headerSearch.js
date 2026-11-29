@@ -4,11 +4,7 @@ function toggleClearButton() {
     var input = document.getElementById('headerSearchInput');
     var btnClear = document.getElementById('btnClearSearch');
     if (input && btnClear) {
-        if (input.value.length > 0) {
-            btnClear.style.display = 'block';
-        } else {
-            btnClear.style.display = 'none';
-        }
+        btnClear.style.display = input.value.length > 0 ? 'block' : 'none';
     }
 }
 
@@ -22,7 +18,6 @@ function syncFilter(hiddenId, value) {
 function applyFilters() {
     const form = document.getElementById('headerSearchForm');
     if (form) {
-        // requestSubmit fires the submit event listeners, unlike form.submit()
         if (typeof form.requestSubmit === 'function') {
             form.requestSubmit();
         } else {
@@ -45,10 +40,18 @@ function clearAllFilters() {
     var dropSub = document.getElementById('drop_PossuiSubeventos');
     if (dropSub) dropSub.checked = false;
 
+    var dropGratuito = document.getElementById('drop_Gratuito');
+    if (dropGratuito) dropGratuito.checked = false;
+
+    var dropCert = document.getElementById('drop_PossuiCertificado');
+    if (dropCert) dropCert.checked = false;
+
     syncFilter('IdAreaInteresse', '');
     syncFilter('IdTipoEvento', '');
     syncFilter('Data', '');
     syncFilter('PossuiSubeventos', '');
+    syncFilter('Gratuito', '');
+    syncFilter('PossuiCertificado', '');
 
     applyFilters();
 }
@@ -62,21 +65,14 @@ function clearSearch() {
     }
 }
 
-document.addEventListener("DOMContentLoaded", function() {
+document.addEventListener("DOMContentLoaded", function () {
     toggleClearButton();
-    
-    // Bind enter key on search input
+
     var searchInput = document.getElementById("headerSearchInput");
     if (searchInput) {
-        searchInput.addEventListener("keypress", function(e) {
+        searchInput.addEventListener("keydown", function (e) {
             if (e.key === 'Enter') {
                 e.preventDefault();
-                
-                if (searchInput.value.trim() === '') {
-                    alert('Insira algum texto na barra de pesquisa');
-                    return;
-                }
-                
                 applyFilters();
             }
         });

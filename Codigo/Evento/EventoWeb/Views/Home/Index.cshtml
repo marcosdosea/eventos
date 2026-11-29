@@ -1,679 +1,393 @@
 @model IEnumerable<EventoWeb.Models.EventoModel>
+@using EventoWeb.Models
 
 @{
-    ViewData["Title"] = "BoraLá";
+    ViewData["Title"] = "Página Inicial";
+    ViewData["FullBleed"] = true;
+    ViewData["RodapeCompleto"] = true;
+
+    var eventos = Model?.ToList() ?? new List<EventoModel>();
+    bool temEventos = eventos.Count > 0;
 
     var eventosGerenciadosIds = ViewBag.EventosGerenciadosIds as HashSet<uint> ?? new HashSet<uint>();
     var estadoAtivo = ViewBag.EstadoAtivo as string;
+    var cidadeAtiva = ViewBag.CidadeAtiva as string;
     var nomeEstadoAtivo = ViewBag.NomeEstadoAtivo as string ?? (string.IsNullOrEmpty(estadoAtivo) ? "Todo o Brasil" : estadoAtivo);
+    var nomeHeroLocalizacao = ViewBag.NomeHeroLocalizacao as string ?? (string.IsNullOrEmpty(estadoAtivo) ? "todo o Brasil" : nomeEstadoAtivo);
+    var nomeCurtoLocalizacao = ViewBag.NomeCurtoLocalizacao as string ?? (string.IsNullOrEmpty(estadoAtivo) ? "Todo o Brasil" : nomeEstadoAtivo);
 
-    var categoriasHome = ViewBag.CategoriasHome as Dictionary<string, EventoWeb.Models.CategoriaHomeRouteModel>;
-    EventoWeb.Models.CategoriaHomeRouteModel ObterRota(string chave, uint? defaultTipo = null, uint? defaultArea = null, string? defaultTermo = null)
+    var tiposEventos = ViewBag.TiposEventosVitrine as List<Core.Tipoevento> ?? new List<Core.Tipoevento>();
+    bool personalizadoPorInteresse = ViewBag.PersonalizadoPorInteresse as bool? == true;
+    var primeiraPrateleira = ViewBag.EventosPrimeiraPrateleira as List<EventoModel> ?? eventos.Take(10).ToList();
+
+    var contagemPorTipo = eventos
+        .GroupBy(e => e.IdTipoEvento)
+        .ToDictionary(g => g.Key, g => g.Count());
+
+    string ObterIconeTipo(string? nome)
     {
-        if (categoriasHome != null && categoriasHome.TryGetValue(chave, out var rota))
+        var n = (nome ?? string.Empty).Trim().ToLowerInvariant();
+        if (n.Contains("palestra")) return "bi-mic";
+        if (n.Contains("mini") || n.Contains("curso")) return "bi-book";
+        if (n.Contains("simp")) return "bi-mortarboard";
+        if (n.Contains("congresso")) return "bi-globe2";
+        if (n.Contains("workshop") || n.Contains("oficina")) return "bi-wrench-adjustable";
+        if (n.Contains("show") || n.Contains("música") || n.Contains("musica")) return "bi-music-note-beamed";
+        if (n.Contains("teatro")) return "bi-ticket-perforated";
+        if (n.Contains("esport")) return "bi-trophy";
+        if (n.Contains("feira") || n.Contains("expo")) return "bi-shop";
+        return "bi-calendar-event";
+    }
+
+    string PluralizarTipo(string? nome)
+    {
+        var n = (nome ?? string.Empty).Trim();
+        return n.ToLowerInvariant() switch
         {
-            return rota;
-        }
-        return new EventoWeb.Models.CategoriaHomeRouteModel
-        {
-            IdTipoEvento = defaultTipo,
-            IdAreaInteresse = defaultArea,
-            TermoBusca = defaultTermo
+            "palestra" => "Palestras",
+            "mini-curso" => "Mini-cursos",
+            "minicurso" => "Minicursos",
+            "simpósio" => "Simpósios",
+            "simposio" => "Simpósios",
+            "congresso" => "Congressos",
+            "workshop" => "Workshops",
+            "show" => "Shows",
+            "curso" => "Cursos",
+            "oficina" => "Oficinas",
+            "teatro" => "Teatros",
+            "feira" => "Feiras",
+            "mesa-redonda" => "Mesas-redondas",
+            _ => n
         };
     }
 
-    var rotaPalestras = ObterRota("Palestras", defaultTipo: 1);
-    var rotaTeatros = ObterRota("Teatros", defaultTermo: "Teatro");
-    var rotaShows = ObterRota("Shows", defaultTipo: 6);
-    var rotaStandUp = ObterRota("Stand-Up", defaultTermo: "Stand-Up");
-    var rotaCulturais = ObterRota("Culturais", defaultTermo: "Cultural");
-    var rotaReligiosos = ObterRota("Religiosos", defaultTermo: "Religioso");
+    var perfilAtivo = Context.Session?.GetString("PerfilAtivo");
+    bool isAutenticado = User?.Identity?.IsAuthenticated == true;
+    bool isAdmin = isAutenticado && ((string.IsNullOrEmpty(perfilAtivo) && User!.IsInRole("ADMINISTRADOR")) || perfilAtivo == "ADMINISTRADOR");
+    bool isGestor = isAutenticado && !isAdmin && ((string.IsNullOrEmpty(perfilAtivo) && User!.IsInRole("GESTOR")) || perfilAtivo == "GESTOR");
+    bool isColaborador = isAutenticado && !isAdmin && !isGestor && ((string.IsNullOrEmpty(perfilAtivo) && User!.IsInRole("COLABORADOR")) || perfilAtivo == "COLABORADOR");
+
+    string resumoContagemInicial = eventos.Count == 1
+        ? $"1 evento vigente em {nomeHeroLocalizacao}"
+        : $"{eventos.Count} eventos vigentes em {nomeHeroLocalizacao}";
 }
 
+@section Styles {
+    <link rel="stylesheet" href="~/css/_Layout_Inicio.css" asp-append-version="true" />
+}
 
-<!DOCTYPE html>
-<html lang="pt-BR">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@ViewData["Title"]</title>
-    <link rel="stylesheet" href="~/css/_Layout_Inicio.css">
-    <link rel="stylesheet" href="~/css/site.css">
-    <link rel="stylesheet" href="~/css/style.css">
-</head>
-
-<body>
-
-    <main>
-        @if (TempData["Message"] != null)
-        {
-            <div class="alert alert-danger" role="alert" id="alerterror">
-                @TempData["Message"]
-            </div>
-            TempData.Remove("Message");
-        }
-        @if (TempData["ParticipanteMessage"] != null)
-        {
-            <div class="alert alert-info" role="alert" id="alertinfo">
-                @TempData["ParticipanteMessage"]
-            </div>
-            TempData.Remove("ParticipanteMessage");
-        }
-        <script>
-            setTimeout(function () {
-                $("#alerterror").fadeOut("slow");
-                $("#alertinfo").fadeOut("slow");
-            }, 3000);
-        </script>
-            <section class="categorias">
-                <h1>Encontre o evento ideal!</h1>
-                <div class="categorias-list-container">
-                    <ul class="categorias-list">
-                        <li>
-                            <a asp-controller="Home" asp-action="Buscar"
-                               asp-route-IdTipoEvento="@rotaPalestras.IdTipoEvento"
-                               asp-route-IdAreaInteresse="@rotaPalestras.IdAreaInteresse"
-                               asp-route-TermoBusca="@rotaPalestras.TermoBusca"
-                               asp-route-Estado="@(string.IsNullOrWhiteSpace(estadoAtivo) ? null : estadoAtivo)">
-                                <img src="~/ícones/Palestras.png" alt="Palestras">
-                                <span>Palestras</span>
-                            </a>
-                        </li>
-                        <li>
-                            <a asp-controller="Home" asp-action="Buscar"
-                               asp-route-IdTipoEvento="@rotaTeatros.IdTipoEvento"
-                               asp-route-IdAreaInteresse="@rotaTeatros.IdAreaInteresse"
-                               asp-route-TermoBusca="@rotaTeatros.TermoBusca"
-                               asp-route-Estado="@(string.IsNullOrWhiteSpace(estadoAtivo) ? null : estadoAtivo)">
-                                <img src="~/ícones/Teatros.png" alt="Teatros">
-                                <span>Teatros</span>
-                            </a>
-                        </li>
-                        <li>
-                            <a asp-controller="Home" asp-action="Buscar"
-                               asp-route-IdTipoEvento="@rotaShows.IdTipoEvento"
-                               asp-route-IdAreaInteresse="@rotaShows.IdAreaInteresse"
-                               asp-route-TermoBusca="@rotaShows.TermoBusca"
-                               asp-route-Estado="@(string.IsNullOrWhiteSpace(estadoAtivo) ? null : estadoAtivo)">
-                                <img src="~/ícones/Shows.png" alt="Shows" class="i">
-                                <span>Shows</span>
-                            </a>
-                        </li>
-                        <li>
-                            <a asp-controller="Home" asp-action="Buscar"
-                               asp-route-IdTipoEvento="@rotaStandUp.IdTipoEvento"
-                               asp-route-IdAreaInteresse="@rotaStandUp.IdAreaInteresse"
-                               asp-route-TermoBusca="@rotaStandUp.TermoBusca"
-                               asp-route-Estado="@(string.IsNullOrWhiteSpace(estadoAtivo) ? null : estadoAtivo)">
-                                <img src="~/ícones/Stand-up.png" alt="Stand-up">
-                                <span>Stand-Up</span>
-                            </a>
-                        </li>
-                        <li>
-                            <a asp-controller="Home" asp-action="Buscar"
-                               asp-route-IdTipoEvento="@rotaCulturais.IdTipoEvento"
-                               asp-route-IdAreaInteresse="@rotaCulturais.IdAreaInteresse"
-                               asp-route-TermoBusca="@rotaCulturais.TermoBusca"
-                               asp-route-Estado="@(string.IsNullOrWhiteSpace(estadoAtivo) ? null : estadoAtivo)">
-                                <img src="~/ícones/Culturais.png" alt="Culturais">
-                                <span>Culturais</span>
-                            </a>
-                        </li>
-                        <li>
-                            <a asp-controller="Home" asp-action="Buscar"
-                               asp-route-IdTipoEvento="@rotaReligiosos.IdTipoEvento"
-                               asp-route-IdAreaInteresse="@rotaReligiosos.IdAreaInteresse"
-                               asp-route-TermoBusca="@rotaReligiosos.TermoBusca"
-                               asp-route-Estado="@(string.IsNullOrWhiteSpace(estadoAtivo) ? null : estadoAtivo)">
-                                <img src="~/ícones/Religiosos.png" alt="Religiosos">
-                                <span>Religiosos</span>
-                            </a>
-                        </li>
-                    </ul>
-                </div>
-            </section>
-
-    
-
-            <section class="carrossel">
-                <div class="carrossel-container">
-                    <div class="carrossel-slide">
-                        <img src="~/Imagens_Eventos/Evento-Semac.png" alt="IV SEMAC">
-                        <div class="carrossel-content">
-                            <h2>IV SEMAC</h2>
-                            <p>“Emergências contemporâneas e transformação social”</p>
-                        </div>
-                    </div>
-                    <div class="carrossel-slide">
-                        <img src="~/Imagens_Eventos/Evento-Jazz.png" alt="IV SEMAC">
-                        <div class="carrossel-content">
-                            <h2>Jazz Under the Stars</h2>
-                            <p>“A noite do Jazz”</p>
-                        </div>
-                    </div>
-                    <div class="carrossel-slide">
-                        <img src="~/Imagens_Eventos/Evento-Rock.png" alt="IV SEMAC">
-                        <div class="carrossel-content">
-                            <h2>Rock Fest 2024</h2>
-                            <p>“Festival de Rock”</p>
-                        </div>
-                    </div>
-                    <div class="carrossel-slide">
-                        <img src="~/Imagens_Eventos/Evento-Eletronica.png" alt="IV SEMAC">
-                        <div class="carrossel-content">
-                            <h2>EDM Festival</h2>
-                            <p>“Festival de música eletrônica”</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="carrossel-indicators">
-                    <span class="indicator active" onclick="currentSlide(0)"></span>
-                    <span class="indicator" onclick="currentSlide(1)"></span>
-                    <span class="indicator" onclick="currentSlide(2)"></span>
-                    <span class="indicator" onclick="currentSlide(3)"></span>
-                </div>
-                <button class="carrossel-btn prev" onclick="moveSlide(-1)">&#10094;</button>
-                <button class="carrossel-btn next" onclick="moveSlide(1)">&#10095;</button>
-            </section>
-
-            @{
-                bool temEventos = Model != null && Model.Any();
-            }
-
-            @if (!temEventos)
+<div class="borala-vitrine" data-loc-hero-text="@nomeHeroLocalizacao" data-estado-ativo="@estadoAtivo" data-buscar-url="@Url.Action("Buscar", "Home")">
+    @if (TempData["Message"] != null || TempData["ParticipanteMessage"] != null)
+    {
+        <div class="borala-wrap pt-3">
+            @if (TempData["Message"] != null)
             {
-                <section class="eventos-empty-state my-5 px-3">
-                    <div class="text-center p-5 mx-auto rounded-4 shadow-sm border bg-white" style="max-width: 650px;">
-                        <i class="bi bi-calendar-x fs-1 text-muted mb-3 d-block"></i>
-                        <h4 class="fw-bold text-dark mb-2">
-                            Nenhum evento com inscrições abertas ou em breve encontrado em @(nomeEstadoAtivo).
-                        </h4>
-                        <p class="text-muted mb-4">
-                            Não encontramos eventos com inscrições ativas ou futuras para esta localização. Que tal explorar os eventos disponíveis em outras regiões?
-                        </p>
-                        <div class="d-flex flex-wrap justify-content-center gap-3">
-                            @if (!string.IsNullOrEmpty(estadoAtivo))
-                            {
-                                <button type="button" class="btn btn-primary rounded-pill px-4" onclick="clearManualLocation()">
-                                    <i class="bi bi-globe me-1"></i> Ver eventos em Todo o Brasil
-                                </button>
-                            }
-                            <button type="button" class="btn btn-outline-primary rounded-pill px-4" onclick="openLocationModal()">
-                                <i class="bi bi-geo-alt me-1"></i> Trocar de Estado
-                            </button>
-                        </div>
-                    </div>
-                </section>
+                <div class="alert alert-danger alert-dismissible fade show rounded-4 mb-2" role="alert" data-auto-dismiss="5000">
+                    @TempData["Message"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+                </div>
+                TempData.Remove("Message");
             }
-            else
+            @if (TempData["ParticipanteMessage"] != null)
             {
-                <section class="eventos">
-                    <div class="section-header d-flex justify-content-between align-items-center">
-                        <h1>Recomendações</h1>
-                        <a asp-action="Buscar" asp-controller="Home" asp-route-Estado="@(string.IsNullOrWhiteSpace(estadoAtivo) ? null : estadoAtivo)" class="btn-ver-todos ver-todos-link">
-                            <span>Ver todos</span>
-                            <span class="btn-ver-todos-icon"><i class="bi bi-arrow-right"></i></span>
-                        </a>
-                    </div>
-                    <div class="scroll-wrapper">
-                        <div class="cards-container">
-                            @{
-                                var todosRecomendados = Model?.Where(e => e.Status == "A").ToList() ?? new List<EventoWeb.Models.EventoModel>();
-                                var eventosRecomendados = todosRecomendados.Take(10).ToList();
-                                bool temMaisRecomendados = todosRecomendados.Count > 10;
-
-                                if (eventosRecomendados.Count > 0)
-                                {
-                                    foreach (var evento in eventosRecomendados)
-                                    {
-                                        bool inscricaoAberta = (!evento.DataInicioInscricao.HasValue || evento.DataInicioInscricao <= DateTime.Now) && (!evento.DataFimInscricao.HasValue || evento.DataFimInscricao >= DateTime.Now);
-                                        bool inscricaoFutura = evento.DataInicioInscricao.HasValue && evento.DataInicioInscricao > DateTime.Now;
-                                        bool eventoGratuito = evento.InscricaoGratuita == 1 || evento.ValorInscricao == 0;
-
-                                        <div class="card">
-                                            <div style="position: relative; line-height: 0;">
-                                                <img src="~/Imagens_Eventos/Evento-BoraLa.png" alt="Imagem do Evento" style="width: 100%;">
-                                                <div class="badges-container" style="position: absolute; bottom: 8px; left: 8px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; margin: 0;">
-                                                    @if (inscricaoAberta)
-                                                    {
-                                                        <span class="badge badge-open">Inscrições Abertas</span>
-                                                    }
-                                                    else if (inscricaoFutura)
-                                                    {
-                                                        <span class="badge badge-future">Em breve</span>
-                                                    }
-
-                                                    @if (eventoGratuito)
-                                                    {
-                                                        <span class="badge badge-free">Gratuito</span>
-                                                    }
-                                                    else
-                                                    {
-                                                        <span class="badge bg-warning text-dark border-0 rounded-pill px-2 py-1 shadow-sm" style="font-size: 0.8rem; font-weight: 600;">R$ @evento.ValorInscricao.ToString("F2")</span>
-                                                    }
-                                                </div>
-                                            </div>
-                                            <div class="card-content">
-                                                <h2>@evento.Nome</h2>
-                                                @{
-                                                    var descricaoCompleta = string.IsNullOrWhiteSpace(evento.Descricao)
-                                                        ? "Descrição indisponível"
-                                                        : evento.Descricao;
-                                                }
-                                                <p class="card-description">@descricaoCompleta</p>
-                                                @if (eventosGerenciadosIds.Contains(evento.Id))
-                                                {
-                                                    <a asp-action="GerenciarEvento" asp-controller="Evento" asp-route-idEvento="@evento.Id">
-                                                        <button class="btn btn-blue-normal"><i class="bi bi-gear"></i> Gerenciar</button>
-                                                    </a>
-                                                }
-                                                else if (inscricaoAberta)
-                                                {
-                                                    <a asp-action="realizarInscricao" asp-controller="Inscricao" asp-route-idEvento="@evento.Id">
-                                                        <button class="btn btn-blue-normal">Bora lá</button>
-                                                    </a>
-                                                }
-                                                else
-                                                {
-                                                    <a asp-action="realizarInscricao" asp-controller="Inscricao" asp-route-idEvento="@evento.Id">
-                                                        <button class="btn btn-blue-normal">Ver Detalhes</button>
-                                                    </a>
-                                                }
-                                            </div>
-                                        </div>
-                                    }
-
-                                    if (temMaisRecomendados)
-                                    {
-                                        <a asp-action="Buscar" asp-controller="Home" asp-route-Estado="@(string.IsNullOrWhiteSpace(estadoAtivo) ? null : estadoAtivo)" class="card card-ver-mais text-decoration-none">
-                                            <div class="card-ver-mais-top">
-                                                <span class="card-ver-mais-badge">
-                                                    <i class="bi bi-stars"></i> Recomendações
-                                                </span>
-                                            </div>
-                                            <div class="card-ver-mais-center">
-                                                <div class="card-ver-mais-icon">
-                                                    <i class="bi bi-grid-fill"></i>
-                                                </div>
-                                                <h3 class="card-ver-mais-title">Ver mais eventos</h3>
-                                                <p class="card-ver-mais-text">Explore todas as opções recomendadas para você</p>
-                                            </div>
-                                            <div class="card-ver-mais-bottom">
-                                                <span class="card-ver-mais-action">
-                                                    <span>Explorar tudo</span>
-                                                    <i class="bi bi-arrow-right"></i>
-                                                </span>
-                                            </div>
-                                        </a>
-                                    }
-                                }
-                                else
-                                {
-                                    <p>Não há eventos para exibir.</p>
-                                }
-                            }
-                        </div>
-                    </div>
-                </section>
-
-                <section class="eventos">
-                    <div class="section-header d-flex justify-content-between align-items-center">
-                        <h1>Shows</h1>
-                        <a asp-action="Buscar" asp-controller="Home" asp-route-IdTipoEvento="6" asp-route-Estado="@(string.IsNullOrWhiteSpace(estadoAtivo) ? null : estadoAtivo)" class="btn-ver-todos ver-todos-link">
-                            <span>Ver todos</span>
-                            <span class="btn-ver-todos-icon"><i class="bi bi-arrow-right"></i></span>
-                        </a>
-                    </div>
-                    <div class="scroll-wrapper">
-                        <div class="cards-container">
-                            @{
-                                var todosShows = Model?.Where(e => e.IdTipoEvento == 6 && e.Status == "A").ToList() ?? new List<EventoWeb.Models.EventoModel>();
-                                var eventosShows = todosShows.Take(10).ToList();
-                                bool temMaisShows = todosShows.Count > 10;
-
-                                if (eventosShows.Count > 0)
-                                {
-                                    foreach (var evento in eventosShows)
-                                    {
-                                        bool inscricaoAberta = (!evento.DataInicioInscricao.HasValue || evento.DataInicioInscricao <= DateTime.Now) && (!evento.DataFimInscricao.HasValue || evento.DataFimInscricao >= DateTime.Now);
-                                        bool inscricaoFutura = evento.DataInicioInscricao.HasValue && evento.DataInicioInscricao > DateTime.Now;
-                                        bool eventoGratuito = evento.InscricaoGratuita == 1 || evento.ValorInscricao == 0;
-
-                                        <div class="card">
-                                            <div style="position: relative; line-height: 0;">
-                                                <img src="~/Imagens_Eventos/Evento-BoraLa.png" alt="Imagem do Evento" style="width: 100%;">
-                                                <div class="badges-container" style="position: absolute; bottom: 8px; left: 8px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; margin: 0;">
-                                                    @if (inscricaoAberta)
-                                                    {
-                                                        <span class="badge badge-open">Inscrições Abertas</span>
-                                                    }
-                                                    else if (inscricaoFutura)
-                                                    {
-                                                        <span class="badge badge-future">Em breve</span>
-                                                    }
-
-                                                    @if (eventoGratuito)
-                                                    {
-                                                        <span class="badge badge-free">Gratuito</span>
-                                                    }
-                                                    else
-                                                    {
-                                                        <span class="badge bg-warning text-dark border-0 rounded-pill px-2 py-1 shadow-sm" style="font-size: 0.8rem; font-weight: 600;">R$ @evento.ValorInscricao.ToString("F2")</span>
-                                                    }
-                                                </div>
-                                            </div>
-                                            <div class="card-content">
-                                                <h2>@evento.Nome</h2>
-                                                @{
-                                                    var descricaoCompleta = string.IsNullOrWhiteSpace(evento.Descricao)
-                                                        ? "Descrição indisponível"
-                                                        : evento.Descricao;
-                                                }
-                                                <p class="card-description">@descricaoCompleta</p>
-                                                @if (eventosGerenciadosIds.Contains(evento.Id))
-                                                {
-                                                    <a asp-action="GerenciarEvento" asp-controller="Evento" asp-route-idEvento="@evento.Id">
-                                                        <button class="btn btn-blue-normal"><i class="bi bi-gear"></i> Gerenciar</button>
-                                                    </a>
-                                                }
-                                                else if (inscricaoAberta)
-                                                {
-                                                    <a asp-action="realizarInscricao" asp-controller="Inscricao" asp-route-idEvento="@evento.Id">
-                                                        <button class="btn btn-blue-normal">Bora lá</button>
-                                                    </a>
-                                                }
-                                                else
-                                                {
-                                                    <a asp-action="realizarInscricao" asp-controller="Inscricao" asp-route-idEvento="@evento.Id">
-                                                        <button class="btn btn-blue-normal">Ver Detalhes</button>
-                                                    </a>
-                                                }
-                                            </div>
-                                        </div>
-                                    }
-
-                                    if (temMaisShows)
-                                    {
-                                        <a asp-action="Buscar" asp-controller="Home" asp-route-IdTipoEvento="6" asp-route-Estado="@(string.IsNullOrWhiteSpace(estadoAtivo) ? null : estadoAtivo)" class="card card-ver-mais text-decoration-none">
-                                            <div class="card-ver-mais-top">
-                                                <span class="card-ver-mais-badge">
-                                                    <i class="bi bi-music-note-beamed"></i> Shows
-                                                </span>
-                                            </div>
-                                            <div class="card-ver-mais-center">
-                                                <div class="card-ver-mais-icon">
-                                                    <i class="bi bi-music-note-list"></i>
-                                                </div>
-                                                <h3 class="card-ver-mais-title">Ver mais shows</h3>
-                                                <p class="card-ver-mais-text">Explore todos os shows e festivais disponíveis</p>
-                                            </div>
-                                            <div class="card-ver-mais-bottom">
-                                                <span class="card-ver-mais-action">
-                                                    <span>Explorar tudo</span>
-                                                    <i class="bi bi-arrow-right"></i>
-                                                </span>
-                                            </div>
-                                        </a>
-                                    }
-                                }
-                                else
-                                {
-                                    <p>Não há eventos para exibir.</p>
-                                }
-                            }
-                        </div>
-                    </div>
-                </section>
-
-                <section class="eventos">
-                    <div class="section-header d-flex justify-content-between align-items-center">
-                        <h1>Palestras</h1>
-                        <a asp-action="Buscar" asp-controller="Home" asp-route-IdTipoEvento="1" asp-route-Estado="@(string.IsNullOrWhiteSpace(estadoAtivo) ? null : estadoAtivo)" class="btn-ver-todos ver-todos-link">
-                            <span>Ver todos</span>
-                            <span class="btn-ver-todos-icon"><i class="bi bi-arrow-right"></i></span>
-                        </a>
-                    </div>
-                    <div class="scroll-wrapper">
-                        <div class="cards-container">
-                            @{
-                                var todosPalestra = Model?.Where(e => e.IdTipoEvento == 1 && e.Status == "A").ToList() ?? new List<EventoWeb.Models.EventoModel>();
-                                var eventosPalestra = todosPalestra.Take(10).ToList();
-                                bool temMaisPalestra = todosPalestra.Count > 10;
-
-                                if (eventosPalestra.Count > 0)
-                                {
-                                    foreach (var evento in eventosPalestra)
-                                    {
-                                        bool inscricaoAberta = (!evento.DataInicioInscricao.HasValue || evento.DataInicioInscricao <= DateTime.Now) && (!evento.DataFimInscricao.HasValue || evento.DataFimInscricao >= DateTime.Now);
-                                        bool inscricaoFutura = evento.DataInicioInscricao.HasValue && evento.DataInicioInscricao > DateTime.Now;
-                                        bool eventoGratuito = evento.InscricaoGratuita == 1 || evento.ValorInscricao == 0;
-
-                                        <div class="card">
-                                            <div style="position: relative; line-height: 0;">
-                                                <img src="~/Imagens_Eventos/Evento-BoraLa.png" alt="Imagem do Evento" style="width: 100%;">
-                                                <div class="badges-container" style="position: absolute; bottom: 8px; left: 8px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; margin: 0;">
-                                                    @if (inscricaoAberta)
-                                                    {
-                                                        <span class="badge badge-open">Inscrições Abertas</span>
-                                                    }
-                                                    else if (inscricaoFutura)
-                                                    {
-                                                        <span class="badge badge-future">Em breve</span>
-                                                    }
-
-                                                    @if (eventoGratuito)
-                                                    {
-                                                        <span class="badge badge-free">Gratuito</span>
-                                                    }
-                                                    else
-                                                    {
-                                                        <span class="badge bg-warning text-dark border-0 rounded-pill px-2 py-1 shadow-sm" style="font-size: 0.8rem; font-weight: 600;">R$ @evento.ValorInscricao.ToString("F2")</span>
-                                                    }
-                                                </div>
-                                            </div>
-                                            <div class="card-content">
-                                                <h2>@evento.Nome</h2>
-                                                @{
-                                                    var descricaoCompleta = string.IsNullOrWhiteSpace(evento.Descricao)
-                                                        ? "Descrição indisponível"
-                                                        : evento.Descricao;
-                                                }
-                                                <p class="card-description">@descricaoCompleta</p>
-                                                @if (eventosGerenciadosIds.Contains(evento.Id))
-                                                {
-                                                    <a asp-action="GerenciarEvento" asp-controller="Evento" asp-route-idEvento="@evento.Id">
-                                                        <button class="btn btn-blue-normal"><i class="bi bi-gear"></i> Gerenciar</button>
-                                                    </a>
-                                                }
-                                                else if (inscricaoAberta)
-                                                {
-                                                    <a asp-action="realizarInscricao" asp-controller="Inscricao" asp-route-idEvento="@evento.Id">
-                                                        <button class="btn btn-blue-normal">Bora lá</button>
-                                                    </a>
-                                                }
-                                                else
-                                                {
-                                                    <a asp-action="realizarInscricao" asp-controller="Inscricao" asp-route-idEvento="@evento.Id">
-                                                        <button class="btn btn-blue-normal">Ver Detalhes</button>
-                                                    </a>
-                                                }
-                                            </div>
-                                        </div>
-                                    }
-
-                                    if (temMaisPalestra)
-                                    {
-                                        <a asp-action="Buscar" asp-controller="Home" asp-route-IdTipoEvento="1" asp-route-Estado="@(string.IsNullOrWhiteSpace(estadoAtivo) ? null : estadoAtivo)" class="card card-ver-mais text-decoration-none">
-                                            <div class="card-ver-mais-top">
-                                                <span class="card-ver-mais-badge">
-                                                    <i class="bi bi-mic"></i> Palestras
-                                                </span>
-                                            </div>
-                                            <div class="card-ver-mais-center">
-                                                <div class="card-ver-mais-icon">
-                                                    <i class="bi bi-easel"></i>
-                                                </div>
-                                                <h3 class="card-ver-mais-title">Ver mais palestras</h3>
-                                                <p class="card-ver-mais-text">Explore todas as palestras e conferências</p>
-                                            </div>
-                                            <div class="card-ver-mais-bottom">
-                                                <span class="card-ver-mais-action">
-                                                    <span>Explorar tudo</span>
-                                                    <i class="bi bi-arrow-right"></i>
-                                                </span>
-                                            </div>
-                                        </a>
-                                    }
-                                }
-                                else
-                                {
-                                    <p>Não há eventos para exibir.</p>
-                                }
-                            }
-                        </div>
-                    </div>
-                </section>
-
-                <section class="eventos">
-                    <div class="section-header d-flex justify-content-between align-items-center">
-                        <h1>Workshops</h1>
-                        <a asp-action="Buscar" asp-controller="Home" asp-route-IdTipoEvento="5" asp-route-Estado="@(string.IsNullOrWhiteSpace(estadoAtivo) ? null : estadoAtivo)" class="btn-ver-todos ver-todos-link">
-                            <span>Ver todos</span>
-                            <span class="btn-ver-todos-icon"><i class="bi bi-arrow-right"></i></span>
-                        </a>
-                    </div>
-                    <div class="scroll-wrapper">
-                        <div class="cards-container">
-                            @{
-                                var todosWorkshop = Model?.Where(e => e.IdTipoEvento == 5 && e.Status == "A").ToList() ?? new List<EventoWeb.Models.EventoModel>();
-                                var eventosWorkshop = todosWorkshop.Take(10).ToList();
-                                bool temMaisWorkshop = todosWorkshop.Count > 10;
-
-                                if (eventosWorkshop.Count > 0)
-                                {
-                                    foreach (var evento in eventosWorkshop)
-                                    {
-                                        bool inscricaoAberta = (!evento.DataInicioInscricao.HasValue || evento.DataInicioInscricao <= DateTime.Now) && (!evento.DataFimInscricao.HasValue || evento.DataFimInscricao >= DateTime.Now);
-                                        bool inscricaoFutura = evento.DataInicioInscricao.HasValue && evento.DataInicioInscricao > DateTime.Now;
-                                        bool eventoGratuito = evento.InscricaoGratuita == 1 || evento.ValorInscricao == 0;
-
-                                        <div class="card">
-                                            <div style="position: relative; line-height: 0;">
-                                                <img src="~/Imagens_Eventos/Evento-Djavan.png" alt="Imagem do Evento" style="width: 100%;">
-                                                <div class="badges-container" style="position: absolute; bottom: 8px; left: 8px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; margin: 0;">
-                                                    @if (inscricaoAberta)
-                                                    {
-                                                        <span class="badge badge-open">Inscrições Abertas</span>
-                                                    }
-                                                    else if (inscricaoFutura)
-                                                    {
-                                                        <span class="badge badge-future">Em breve</span>
-                                                    }
-
-                                                    @if (eventoGratuito)
-                                                    {
-                                                        <span class="badge badge-free">Gratuito</span>
-                                                    }
-                                                    else
-                                                    {
-                                                        <span class="badge bg-warning text-dark border-0 rounded-pill px-2 py-1 shadow-sm" style="font-size: 0.8rem; font-weight: 600;">R$ @evento.ValorInscricao.ToString("F2")</span>
-                                                    }
-                                                </div>
-                                            </div>
-                                            <div class="card-content">
-                                                <h2>@evento.Nome</h2>
-                                                @{
-                                                    var descricaoCompleta = string.IsNullOrWhiteSpace(evento.Descricao)
-                                                        ? "Descrição indisponível"
-                                                        : evento.Descricao;
-                                                }
-                                                <p class="card-description">@descricaoCompleta</p>
-                                                @if (eventosGerenciadosIds.Contains(evento.Id))
-                                                {
-                                                    <a asp-action="GerenciarEvento" asp-controller="Evento" asp-route-idEvento="@evento.Id">
-                                                        <button class="btn btn-blue-normal"><i class="bi bi-gear"></i> Gerenciar</button>
-                                                    </a>
-                                                }
-                                                else if (inscricaoAberta)
-                                                {
-                                                    <a asp-action="realizarInscricao" asp-controller="Inscricao" asp-route-idEvento="@evento.Id">
-                                                        <button class="btn btn-blue-normal">Bora lá</button>
-                                                    </a>
-                                                }
-                                                else
-                                                {
-                                                    <a asp-action="realizarInscricao" asp-controller="Inscricao" asp-route-idEvento="@evento.Id">
-                                                        <button class="btn btn-blue-normal">Ver Detalhes</button>
-                                                    </a>
-                                                }
-                                            </div>
-                                        </div>
-                                    }
-
-                                    if (temMaisWorkshop)
-                                    {
-                                        <a asp-action="Buscar" asp-controller="Home" asp-route-IdTipoEvento="5" asp-route-Estado="@(string.IsNullOrWhiteSpace(estadoAtivo) ? null : estadoAtivo)" class="card card-ver-mais text-decoration-none">
-                                            <div class="card-ver-mais-top">
-                                                <span class="card-ver-mais-badge">
-                                                    <i class="bi bi-laptop"></i> Workshops
-                                                </span>
-                                            </div>
-                                            <div class="card-ver-mais-center">
-                                                <div class="card-ver-mais-icon">
-                                                    <i class="bi bi-tools"></i>
-                                                </div>
-                                                <h3 class="card-ver-mais-title">Ver mais workshops</h3>
-                                                <p class="card-ver-mais-text">Explore todos os cursos e oficinas práticas</p>
-                                            </div>
-                                            <div class="card-ver-mais-bottom">
-                                                <span class="card-ver-mais-action">
-                                                    <span>Explorar tudo</span>
-                                                    <i class="bi bi-arrow-right"></i>
-                                                </span>
-                                            </div>
-                                        </a>
-                                    }
-                                }
-                                else
-                                {
-                                    <p>Não há eventos para exibir.</p>
-                                }
-                            }
-                        </div>
-                    </div>
-                </section>
+                <div class="alert alert-info alert-dismissible fade show rounded-4 mb-2" role="alert" data-auto-dismiss="5000">
+                    @TempData["ParticipanteMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+                </div>
+                TempData.Remove("ParticipanteMessage");
             }
-
-            @{
-                var perfilAtivo = Context.Session?.GetString("PerfilAtivo");
-                var podeCriarEvento = (string.IsNullOrEmpty(perfilAtivo) || perfilAtivo == "ADMINISTRADOR") &&
-                                      User.IsInRole("ADMINISTRADOR");
-            }
-            @if (podeCriarEvento)
-            {
-                <section class="destaque">
-                    <div class="destaque-content">
-                        <h1>Crie seu evento</h1>
-                        <p>Você está planejando um evento e quer garantir<br> que ele alcance o máximo de pessoas possíveis? <br>O Boralá é o lugar certo para você!</p>
-                        <a asp-controller="Evento" asp-action="Create" class="btn btn-blue-normal">Criar um evento!</a>
-                    </div>
-                </section>
-            }
-
-            <script src="~/js/carrossel.js"></script>
-
-    </main>
-    @{
-        var modalExibe = TempData["SelecionarPerfil"]?.ToString() ?? "false";
+        </div>
     }
 
-    <partial name="_SelecionarPerfil" model="modalExibe" />
-    
-</body>
+    <section class="hero-d" aria-labelledby="heroTitle">
+        <div class="borala-wrap hero-d-inner">
+            <h1 class="hero-title-d" id="heroTitle">
+                Descubra o que vai rolar em
+                <button type="button" class="ag-city" onclick="openLocationModal()" aria-label="Alterar localização">
+                    <span data-loc-hero>@nomeHeroLocalizacao</span>
+                    <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                </button>
+            </h1>
+            <p class="hero-lead">
+                Palestras, cursos, workshops, congressos e shows com inscrição online, crachá digital e certificado.
+            </p>
 
-</html>
+            <form class="hero-search-bar" id="heroSearchForm" asp-controller="Home" asp-action="Buscar" method="get" role="search">
+                <div class="search-field">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <label for="heroSearchInput" class="visually-hidden">Pesquisar eventos</label>
+                    <input id="heroSearchInput" name="TermoBusca" type="search" autocomplete="off" placeholder="Buscar eventos, cursos ou cidades..." />
+                    <button type="button" class="search-clear-btn" id="btnHeroClearSearch" aria-label="Limpar pesquisa">
+                        <i class="bi bi-x-lg" aria-hidden="true"></i>
+                    </button>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(estadoAtivo))
+                {
+                    <input type="hidden" name="Estado" value="@estadoAtivo" />
+                }
+                @if (!string.IsNullOrWhiteSpace(cidadeAtiva))
+                {
+                    <input type="hidden" name="Cidade" value="@cidadeAtiva" />
+                }
+                <button type="button" class="search-loc-btn" onclick="openLocationModal()" aria-label="Selecionar estado">
+                    <i class="bi bi-geo-alt-fill" aria-hidden="true"></i>
+                    <span data-loc-short>@nomeCurtoLocalizacao</span>
+                </button>
+                <button type="submit" class="btn-blue-search">Buscar</button>
+            </form>
+        </div>
+    </section>
 
+    <section class="filters-section" id="explorar" aria-label="Categorias e filtros rápidos">
+        <div class="borala-wrap">
+            <div class="cat-scroll">
+                <div class="cat-strip" id="categoryStrip" role="tablist" aria-label="Tipos de evento">
+                    <button type="button" role="tab" aria-selected="true" data-type-id="0" data-type-name="Todos" class="cat-item is-active">
+                        <span class="cat-icon"><i class="bi bi-grid" aria-hidden="true"></i></span>
+                        <span class="cat-name">Todos</span>
+                        <span class="cat-count tabular-nums">@eventos.Count</span>
+                    </button>
+                    @foreach (var tipo in tiposEventos)
+                    {
+                        var qtd = contagemPorTipo.TryGetValue(tipo.Id, out var c) ? c : 0;
+                        <button type="button"
+                                role="tab"
+                                aria-selected="false"
+                                data-type-id="@tipo.Id"
+                                data-type-name="@tipo.Nome"
+                                class="cat-item @(qtd == 0 ? "is-empty" : "")">
+                            <span class="cat-icon"><i class="bi @ObterIconeTipo(tipo.Nome)" aria-hidden="true"></i></span>
+                            <span class="cat-name">@tipo.Nome</span>
+                            <span class="cat-count tabular-nums">@qtd</span>
+                        </button>
+                    }
+                </div>
+            </div>
 
+            <div class="quick-bar-row">
+                <div class="quick-scroll">
+                    <div class="quick-filter-bar" id="quickFilterBar" role="radiogroup" aria-label="Filtros rápidos">
+                        <button type="button" class="seg-tab is-active" data-qfilter="todos" role="radio" aria-checked="true">Todos</button>
+                        <button type="button" class="seg-tab" data-qfilter="gratuitos" role="radio" aria-checked="false">Gratuitos</button>
+                        <button type="button" class="seg-tab" data-qfilter="certificado" role="radio" aria-checked="false">Com certificado</button>
+                        <button type="button" class="seg-tab" data-qfilter="subeventos" role="radio" aria-checked="false">Com subeventos</button>
+                    </div>
+                </div>
+                @if (temEventos)
+                {
+                    <span class="catalog-summary tabular-nums" id="catalogSummaryCount">@resumoContagemInicial</span>
+                }
+            </div>
+        </div>
+    </section>
 
+    <div class="borala-wrap catalog-wrap" id="catalogo">
+        @if (!temEventos)
+        {
+            <section class="empty-box" aria-label="Nenhum evento encontrado">
+                <div class="empty-ico"><i class="bi bi-calendar-x" aria-hidden="true"></i></div>
+                <h2 class="section-h2">Nenhum evento vigente em @nomeHeroLocalizacao</h2>
+                <p class="section-sub">Não há eventos com inscrições abertas ou previstas para esta região no momento.</p>
+                <div class="empty-actions">
+                    @if (!string.IsNullOrWhiteSpace(estadoAtivo))
+                    {
+                        <button type="button" class="btn-primary-pill" onclick="clearManualLocation()">
+                            <i class="bi bi-globe2" aria-hidden="true"></i>
+                            <span>Ver eventos em Todo o Brasil</span>
+                        </button>
+                    }
+                    <button type="button" class="btn-outline-pill" onclick="openLocationModal()">
+                        <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                        <span>Trocar de estado</span>
+                    </button>
+                </div>
+            </section>
+        }
+        else
+        {
+            <div class="vitrine-prateleiras" id="vitrinePrateleiras">
+                <section aria-labelledby="shelf-destaque">
+                    <div class="shelf-head">
+                        <div>
+                            <h2 class="section-h2" id="shelf-destaque">
+                                @(personalizadoPorInteresse ? "Recomendados para você" : "Próximos eventos")
+                            </h2>
+                            <p class="section-sub">
+                                @(personalizadoPorInteresse
+                                    ? $"Priorizados com base nas suas áreas de interesse em {nomeHeroLocalizacao}"
+                                    : $"Ordenados pelas datas mais próximas em {nomeHeroLocalizacao}")
+                            </p>
+                        </div>
+                        <div class="shelf-actions">
+                            <div class="rail-arrows">
+                                <button type="button" class="rail-btn" data-scroll-rail="destaque" data-dir="-1" aria-label="Rolar para a esquerda">
+                                    <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                                </button>
+                                <button type="button" class="rail-btn" data-scroll-rail="destaque" data-dir="1" aria-label="Rolar para a direita">
+                                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                            <a asp-controller="Home"
+                               asp-action="Buscar"
+                               asp-route-Estado="@(string.IsNullOrWhiteSpace(estadoAtivo) ? null : estadoAtivo)"
+                               class="btn-soft">
+                                <span>Ver todos</span>
+                                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                    </div>
+                    <div class="rail-track" id="rail-destaque">
+                        @foreach (var evento in primeiraPrateleira)
+                        {
+                            <partial name="_EventoCard" model="new EventoCardViewModel { Evento = evento, IsRail = true, IsGerenciado = eventosGerenciadosIds.Contains(evento.Id) }" />
+                        }
+                    </div>
+                </section>
 
+                @foreach (var tipo in tiposEventos)
+                {
+                    var eventosDoTipo = eventos.Where(e => e.IdTipoEvento == tipo.Id).ToList();
+                    if (eventosDoTipo.Count == 0)
+                    {
+                        continue;
+                    }
+
+                    var tituloPrateleira = PluralizarTipo(tipo.Nome);
+                    var railId = $"tipo-{tipo.Id}";
+
+                    <section aria-labelledby="shelf-@railId">
+                        <div class="shelf-head">
+                            <div>
+                                <h2 class="section-h2" id="shelf-@railId">@tituloPrateleira</h2>
+                                <p class="section-sub tabular-nums">
+                                    @eventosDoTipo.Count @(eventosDoTipo.Count == 1 ? "evento disponível" : "eventos disponíveis")
+                                </p>
+                            </div>
+                            <div class="shelf-actions">
+                                <div class="rail-arrows">
+                                    <button type="button" class="rail-btn" data-scroll-rail="@railId" data-dir="-1" aria-label="Rolar @tituloPrateleira para a esquerda">
+                                        <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                                    </button>
+                                    <button type="button" class="rail-btn" data-scroll-rail="@railId" data-dir="1" aria-label="Rolar @tituloPrateleira para a direita">
+                                        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                                    </button>
+                                </div>
+                                <a asp-controller="Home"
+                                   asp-action="Buscar"
+                                   asp-route-IdTipoEvento="@tipo.Id"
+                                   asp-route-Estado="@(string.IsNullOrWhiteSpace(estadoAtivo) ? null : estadoAtivo)"
+                                   class="btn-soft">
+                                    <span>Ver todos</span>
+                                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="rail-track" id="rail-@railId">
+                            @foreach (var evento in eventosDoTipo.Take(10))
+                            {
+                                <partial name="_EventoCard" model="new EventoCardViewModel { Evento = evento, IsRail = true, IsGerenciado = eventosGerenciadosIds.Contains(evento.Id) }" />
+                            }
+                        </div>
+                    </section>
+                }
+            </div>
+
+            <section id="catalogoFiltrado" hidden aria-live="polite">
+                <div class="grid-head">
+                    <div>
+                        <h2 class="section-h2" id="filteredTitle">Resultados</h2>
+                        <p class="section-sub tabular-nums" id="filteredSubtitle"></p>
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <a href="@Url.Action("Buscar", "Home", new { Estado = string.IsNullOrWhiteSpace(estadoAtivo) ? null : estadoAtivo })" class="btn-soft" id="btnAbrirBuscaAvancada">
+                            <span>Busca avançada</span>
+                            <i class="bi bi-sliders" aria-hidden="true"></i>
+                        </a>
+                        <button type="button" class="btn-outline-pill" id="btnResetFilters">Voltar para a vitrine</button>
+                    </div>
+                </div>
+
+                <div class="grid-3" id="filteredGrid"></div>
+
+                <div class="empty-box" id="filteredEmptyBox" hidden>
+                    <div class="empty-ico"><i class="bi bi-funnel" aria-hidden="true"></i></div>
+                    <h3 class="section-h2">Nenhum evento combina com esses filtros</h3>
+                    <p class="section-sub">Tente escolher outra categoria ou limpar os filtros rápidos.</p>
+                    <div class="empty-actions">
+                        <button type="button" class="btn-primary-pill" id="btnEmptyFilterClear">Limpar filtros</button>
+                    </div>
+                </div>
+            </section>
+
+            <div id="catalogoPool" hidden aria-hidden="true">
+                @foreach (var evento in eventos)
+                {
+                    <partial name="_EventoCard" model="new EventoCardViewModel { Evento = evento, IsRail = false, IsGerenciado = eventosGerenciadosIds.Contains(evento.Id) }" />
+                }
+            </div>
+        }
+    </div>
+
+    <section class="org-band" id="organizadores" aria-labelledby="orgTitle">
+        <div class="borala-wrap">
+            <div class="org-box">
+                @if (isAdmin)
+                {
+                    <div>
+                        <h2 class="section-h2" id="orgTitle">Governança institucional de eventos</h2>
+                        <p>Cadastre novos eventos no portal, associe gestores responsáveis e mantenha as áreas de interesse atualizadas pelo painel administrativo.</p>
+                    </div>
+                    <div class="org-actions">
+                        <a asp-controller="Evento" asp-action="Index" class="btn-outline-pill">Painel de eventos</a>
+                        <a asp-controller="Evento" asp-action="Create" class="btn-primary-pill">Cadastrar evento</a>
+                    </div>
+                }
+                else if (isGestor)
+                {
+                    <div>
+                        <h2 class="section-h2" id="orgTitle">Acompanhe e gerencie seus eventos</h2>
+                        <p>Configure cronogramas, lotes de inscrição, subeventos, modelos de crachá e certificados diretamente no painel do gestor.</p>
+                    </div>
+                    <div class="org-actions">
+                        <a asp-controller="Evento" asp-action="GerenciarEventoListar" class="btn-primary-pill">Meus eventos gerenciados</a>
+                    </div>
+                }
+                else if (isColaborador)
+                {
+                    <div>
+                        <h2 class="section-h2" id="orgTitle">Credenciamento e controle de frequência</h2>
+                        <p>Acesse os eventos vinculados à sua equipe para realizar credenciamento, registrar presenças e emitir crachás.</p>
+                    </div>
+                    <div class="org-actions">
+                        <a asp-controller="Evento" asp-action="GerenciarEventoListar" class="btn-primary-pill">Acessar eventos da equipe</a>
+                    </div>
+                }
+                else if (isAutenticado)
+                {
+                    <div>
+                        <h2 class="section-h2" id="orgTitle">Personalize suas recomendações</h2>
+                        <p>Escolha suas áreas de interesse para priorizar eventos relevantes na vitrine ou acompanhe suas inscrições e certificados emitidos.</p>
+                    </div>
+                    <div class="org-actions">
+                        <a asp-controller="Pessoa" asp-action="PreferenciasInteresse" class="btn-outline-pill">Áreas de interesse</a>
+                        <a asp-controller="Inscricao" asp-action="MinhasInscricoes" class="btn-primary-pill">Minhas inscrições</a>
+                    </div>
+                }
+                else
+                {
+                    <div>
+                        <h2 class="section-h2" id="orgTitle">Sua jornada completa em um só lugar</h2>
+                        <p>Inscreva-se em minutos, gere seu crachá com QR Code, acompanhe sua frequência e emita certificados validados assim que o evento finalizar.</p>
+                    </div>
+                    <div class="org-actions">
+                        <a asp-area="Identity" asp-page="/Account/Register" class="btn-primary-pill">Criar conta gratuita</a>
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <script src="~/js/homeVitrine.js" asp-append-version="true"></script>
+}

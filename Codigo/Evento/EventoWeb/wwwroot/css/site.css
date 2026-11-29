@@ -1,21 +1,19 @@
-html, body {
+html {
     height: 100%;
     margin: 0;
     overflow-y: scroll;
+    padding-top: 0;
 }
 
 body {
+    min-height: 100%;
+    margin: 0;
     display: flex;
     flex-direction: column;
-    
 }
 
 .conteudo {
     flex: 1 0 auto;
-}
-
-html {
-    padding-top: 0;
 }
 
 /* DataTables Filter */

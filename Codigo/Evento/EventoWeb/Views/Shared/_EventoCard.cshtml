@@ -1,0 +1,131 @@
+@model EventoWeb.Models.EventoCardViewModel
+@using System.Globalization
+
+@{
+    var ev = Model.Evento;
+    var culturaBr = new CultureInfo("pt-BR");
+    var agora = DateTime.Now;
+
+    bool inscricaoFutura = ev.DataInicioInscricao.HasValue && ev.DataInicioInscricao.Value > agora;
+    bool inscricaoEncerrada = ev.DataFimInscricao.HasValue && ev.DataFimInscricao.Value < agora;
+    bool inscricaoAberta = !inscricaoFutura && !inscricaoEncerrada;
+    bool eventoGratuito = ev.InscricaoGratuita == 1 || ev.ValorInscricao == 0;
+
+    string statusText;
+    string statusCls;
+    if (inscricaoEncerrada)
+    {
+        statusText = "Encerradas";
+        statusCls = "is-urgent";
+    }
+    else if (inscricaoFutura)
+    {
+        statusText = "Em breve";
+        statusCls = "is-soon";
+    }
+    else if (ev.VagasOfertadas > 0 && ev.VagasDisponiveis <= 0)
+    {
+        statusText = "Esgotado";
+        statusCls = "is-urgent";
+    }
+    else if (ev.VagasDisponiveis > 0 && ev.VagasDisponiveis <= 10)
+    {
+        statusText = ev.VagasDisponiveis == 1 ? "Última vaga" : $"Últimas {ev.VagasDisponiveis} vagas";
+        statusCls = "is-urgent";
+    }
+    else
+    {
+        statusText = "Inscrições abertas";
+        statusCls = "is-open";
+    }
+
+    var dataReferencia = ev.DataInicio ?? ev.DataInicioInscricao;
+    string dataLabel = dataReferencia.HasValue
+        ? $"{dataReferencia.Value.ToString("dd MMM", culturaBr).Replace(".", "").ToLower(culturaBr)} · {dataReferencia.Value:HH:mm}"
+        : "Data a definir";
+
+    string nomeTipo = string.IsNullOrWhiteSpace(ev.NomeTipoEvento) ? "Evento" : ev.NomeTipoEvento.Trim();
+
+    var localPartes = new List<string>();
+    if (!string.IsNullOrWhiteSpace(ev.Cidade) && !string.IsNullOrWhiteSpace(ev.Estado))
+    {
+        localPartes.Add($"{ev.Cidade.Trim()}, {ev.Estado.Trim().ToUpperInvariant()}");
+    }
+    else if (!string.IsNullOrWhiteSpace(ev.Cidade))
+    {
+        localPartes.Add(ev.Cidade.Trim());
+    }
+    else if (!string.IsNullOrWhiteSpace(ev.Estado))
+    {
+        localPartes.Add(ev.Estado.Trim().ToUpperInvariant());
+    }
+
+    localPartes.Add(nomeTipo);
+
+    if (ev.PossuiCertificado == 1)
+    {
+        localPartes.Add(ev.CargaHoraria > 0 ? $"Certificado {ev.CargaHoraria}h" : "Certificado");
+    }
+
+    string metaJoined = string.Join(" · ", localPartes);
+    string precoLabel = eventoGratuito ? "Gratuito" : ev.ValorInscricao.ToString("C", culturaBr);
+
+    string actionUrl;
+    string actionText;
+    if (Model.IsGerenciado)
+    {
+        actionUrl = Url.Action("GerenciarEvento", "Evento", new { idEvento = ev.Id }) ?? "#";
+        actionText = "Gerenciar";
+    }
+    else
+    {
+        actionUrl = Url.Action("realizarInscricao", "Inscricao", new { idEvento = ev.Id }) ?? "#";
+        actionText = inscricaoAberta ? "Bora lá" : "Ver detalhes";
+    }
+}
+
+<article class="borala-card @(Model.IsRail ? "is-rail" : "") position-relative"
+         data-event-id="@ev.Id"
+         data-tipo-id="@ev.IdTipoEvento"
+         data-gratuito="@(eventoGratuito ? "1" : "0")"
+         data-certificado="@(ev.PossuiCertificado == 1 ? "1" : "0")"
+         data-subeventos="@(ev.PossuiSubeventos ? "1" : "0")">
+    <div class="card-cover">
+        @if (ev.PossuiImagemPortal)
+        {
+            <img src="@Url.Action("Capa", "Evento", new { id = ev.Id })"
+                 alt="Capa do evento @ev.Nome"
+                 class="card-cover-img"
+                 loading="lazy" />
+        }
+        else
+        {
+            <div class="card-cover-svg card-cover-fallback" aria-hidden="true">
+                <svg class="bg-decor" viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice">
+                    <circle cx="350" cy="30" r="95" fill="#F3D058" />
+                    <circle cx="40" cy="210" r="85" fill="#FFFFFF" />
+                    <path d="M0 175 Q 140 120 260 175 T 400 140" fill="none" stroke="#F3D058" stroke-width="3" />
+                </svg>
+                <div class="fallback-logo-box">
+                    <img src="~/img/LOGOTIPO.png" alt="" />
+                </div>
+                <span class="fallback-caption">@nomeTipo</span>
+            </div>
+        }
+    </div>
+    <div class="card-body">
+        <div class="card-top-meta tabular-nums">
+            <span class="card-date">@dataLabel</span>
+            <span class="card-status @statusCls">@statusText</span>
+        </div>
+        <h3 class="card-title">@ev.Nome</h3>
+        <p class="card-submeta" title="@metaJoined">@metaJoined</p>
+        <div class="card-foot">
+            <span class="card-price tabular-nums @(eventoGratuito ? "is-free" : "")">@precoLabel</span>
+            <a href="@actionUrl" class="card-cta stretched-link">
+                <span>@actionText</span>
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </a>
+        </div>
+    </div>
+</article>

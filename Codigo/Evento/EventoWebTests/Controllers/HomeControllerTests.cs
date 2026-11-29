@@ -630,5 +630,94 @@ namespace EventoWeb.Controllers.Tests
             Assert.AreEqual((uint)30, model[0].Id);
             Assert.AreEqual("BA", controller.ViewBag.EstadoAtivo);
         }
+
+        [TestMethod]
+        public void Index_CarregaTiposEventosReaisEPriorizaPorAreasDeInteresseDoUsuario()
+        {
+            var userCpf = "12345678901";
+            var httpContext = new DefaultHttpContext();
+            var identity = new ClaimsIdentity(new[]
+            {
+                new Claim(ClaimTypes.Name, userCpf),
+                new Claim(ClaimTypes.Role, "USUARIO")
+            }, "TestAuth");
+            httpContext.User = new ClaimsPrincipal(identity);
+
+            _mockTipoEventoService.Setup(s => s.GetAll()).Returns(new List<Tipoevento>
+            {
+                new Tipoevento { Id = 1, Nome = "Palestra" },
+                new Tipoevento { Id = 5, Nome = "Workshop" }
+            });
+
+            _mockPessoaService.Setup(s => s.GetByCpf(userCpf))
+                .Returns(new Pessoa { Id = 7, Cpf = userCpf, Nome = "Maria" });
+            _mockPessoaService.Setup(s => s.GetPreferenciasInteresse(7))
+                .Returns(new List<Pessoaareainteresse>
+                {
+                    new Pessoaareainteresse { IdPessoa = 7, IdAreaInteresse = 9, TodosEstados = 1 }
+                });
+
+            var areaMatch = new Areainteresse { Id = 9, Nome = "Tecnologia" };
+            var eventoGeral = new Evento
+            {
+                Id = 1,
+                Nome = "Evento Mais Proximo Sem Match",
+                Status = "A",
+                EventoPublico = 1,
+                IdTipoEvento = 1,
+                DataInicio = DateTime.Now.AddDays(2)
+            };
+            var eventoPreferido = new Evento
+            {
+                Id = 2,
+                Nome = "Workshop de Tecnologia",
+                Status = "A",
+                EventoPublico = 1,
+                IdTipoEvento = 5,
+                DataInicio = DateTime.Now.AddDays(5),
+                IdAreaInteresses = new List<Areainteresse> { areaMatch }
+            };
+
+            _mockEventoService.Setup(s => s.GetEventosVitrine(null))
+                .Returns(new List<Evento> { eventoGeral, eventoPreferido });
+
+            var controller = CreateController(httpContext);
+            var result = controller.Index(vitrine: true);
+
+            Assert.IsInstanceOfType(result, typeof(ViewResult));
+            var tipos = controller.ViewBag.TiposEventosVitrine as List<Tipoevento>;
+            Assert.IsNotNull(tipos);
+            Assert.AreEqual(2, tipos.Count);
+            Assert.IsTrue((bool)controller.ViewBag.PersonalizadoPorInteresse);
+
+            var primeiraPrateleira = controller.ViewBag.EventosPrimeiraPrateleira as List<EventoModel>;
+            Assert.IsNotNull(primeiraPrateleira);
+            Assert.AreEqual((uint)2, primeiraPrateleira[0].Id);
+        }
+
+        [TestMethod]
+        public void Index_VisitanteSemPreferencias_UsaFallbackCronologicoNaPrimeiraPrateleira()
+        {
+            var httpContext = new DefaultHttpContext();
+            _mockTipoEventoService.Setup(s => s.GetAll()).Returns(new List<Tipoevento>
+            {
+                new Tipoevento { Id = 1, Nome = "Palestra" }
+            });
+            _mockEventoService.Setup(s => s.GetEventosVitrine(null))
+                .Returns(new List<Evento>
+                {
+                    new Evento { Id = 10, Nome = "Primeiro Evento", Status = "A", EventoPublico = 1, IdTipoEvento = 1, DataInicio = DateTime.Now.AddDays(1) },
+                    new Evento { Id = 11, Nome = "Segundo Evento", Status = "A", EventoPublico = 1, IdTipoEvento = 1, DataInicio = DateTime.Now.AddDays(4) }
+                });
+
+            var controller = CreateController(httpContext);
+            var result = controller.Index(vitrine: true);
+
+            Assert.IsInstanceOfType(result, typeof(ViewResult));
+            Assert.IsFalse((bool)controller.ViewBag.PersonalizadoPorInteresse);
+            var primeiraPrateleira = controller.ViewBag.EventosPrimeiraPrateleira as List<EventoModel>;
+            Assert.IsNotNull(primeiraPrateleira);
+            Assert.AreEqual((uint)10, primeiraPrateleira[0].Id);
+        }
     }
 }

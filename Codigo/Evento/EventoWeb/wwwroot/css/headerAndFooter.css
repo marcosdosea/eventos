@@ -1,8 +1,95 @@
+.borala-wrap {
+    width: 100%;
+    max-width: 1240px;
+    margin-inline: auto;
+    padding-inline: 24px;
+}
+
 header {
-    background-color: #fff;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    background-color: #ffffff;
+    box-shadow: 0 2px 4px rgba(15, 23, 42, 0.06);
     width: 100%;
     z-index: 1000;
+}
+
+.borala-header {
+    padding: 14px 0;
+    transition: background-color 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.borala-header-vitrine {
+    background-color: rgba(247, 248, 255, 0.92);
+    backdrop-filter: blur(12px);
+    box-shadow: none;
+}
+
+.borala-header-vitrine.is-scrolled {
+    background-color: rgba(255, 255, 255, 0.96);
+    box-shadow: 0 1px 0 #e2e8f0, 0 10px 28px rgba(12, 16, 73, 0.06);
+}
+
+.borala-fullbleed-main {
+    width: 100%;
+    background-color: #ffffff;
+}
+
+.borala-header-nav {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.borala-header-nav a {
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: #334155;
+    text-decoration: none;
+    transition: background-color 160ms ease, color 160ms ease;
+}
+
+.borala-header-nav a:hover {
+    background-color: #eef2ff;
+    color: #232ed0;
+}
+
+.borala-nav-entrar {
+    display: inline-flex;
+    align-items: center;
+    padding: 9px 14px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 0.9375rem;
+    color: #232ed0;
+    text-decoration: none;
+    transition: background-color 160ms ease, color 160ms ease;
+}
+
+.borala-nav-entrar:hover {
+    background-color: #eef2ff;
+    color: #151c7d;
+}
+
+.borala-btn-signup {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 20px;
+    border-radius: 999px;
+    background-color: #232ed0;
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 0.9375rem;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 160ms ease;
+}
+
+.borala-btn-signup:hover {
+    background-color: #151c7d;
+    color: #ffffff;
 }
 
 .header-container {
@@ -11,16 +98,18 @@ header {
     align-items: center;
     max-width: 95%;
     margin: 0 auto;
-    padding: 16px 0px;
+    padding: 16px 0;
 }
 
 .logo img {
-    height: 44px;
+    height: 42px;
+    width: auto;
+    display: block;
 }
 
 .custom-input:focus {
     outline: none;
-    box-shadow: 0 0 0 2px var(--blue-normal);
+    box-shadow: 0 0 0 2px #232ed0;
 }
 
 .custom-flex-row {
@@ -30,34 +119,21 @@ header {
     align-items: center;
 }
 
-.link-footer a {
-    color: #FFF;
-    text-decoration: none;
-}
-
-.icon-container {
-    color: #ffffff;
-}
-
-.icon-container a:hover {
-    color: #d3d3d3;
-}
-
 .navbar {
     position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    padding-top: .0rem;
-    padding-bottom: .0rem;
+    padding-top: 0;
+    padding-bottom: 0;
 }
 
 .offcanvas-title {
     font-size: 24px;
     color: var(--Foundation-Blue-Normal, #232ED0);
     font-weight: 600;
-    line-height: 120%
+    line-height: 120%;
 }
 
 .nav-link.opcao:hover,
@@ -73,17 +149,15 @@ header {
     font-style: normal;
     font-weight: 400;
     line-height: 150%;
-    /* 24px */
 }
 
 .nav-link.opcao,
 .dropdown-item {
-    color: #000 !important;
-    font-size: 20px;
+    color: #0f172a !important;
+    font-size: 1rem;
     font-style: normal;
-    font-weight: 400;
+    font-weight: 500;
     line-height: 150%;
-    /* 24px */
     display: flex;
     align-items: center;
 }
@@ -96,7 +170,7 @@ header {
 }
 
 .custom-toggler .navbar-toggler-icon {
-    background-image: url("data:image/svg+xml;charset=utf8,%3Csvg viewBox='0 0 30 30' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath stroke='%230026ff' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml;charset=utf8,%3Csvg viewBox='0 0 30 30' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath stroke='%23232ed0' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3E%3C/svg%3E");
 }
 
 .custom-toggler:focus {
@@ -104,27 +178,110 @@ header {
     box-shadow: none;
 }
 
-@media (max-width: 1100px) {
-
-    .menu-area-principal {
-        display: none;
-    }
-
-    .input-group {
-        margin: 2vh;
-    }
-
-    .buton-menu {
-        margin: 2vh;
-    }
+/* Rodapé oficial Boralá */
+.site-footer {
+    flex-shrink: 0;
+    background: linear-gradient(180deg, #151c7d 0%, #0c1049 100%);
+    color: rgba(255, 255, 255, 0.86);
+    padding: 48px 0 28px;
+    font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
 }
 
-@media (min-width: 180px) {
-    .menu-view {
-        display: none;
-    }
+.footer-grid {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr 1fr;
+    gap: 32px;
+}
+
+.footer-brand img {
+    height: 36px;
+    width: auto;
+    background: #ffffff;
+    padding: 5px 10px;
+    border-radius: 10px;
+    display: inline-block;
+}
+
+.footer-brand p {
+    margin: 14px 0 0;
+    max-width: 40ch;
+    font-size: 0.84375rem;
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.82);
+}
+
+.site-footer h3 {
+    margin: 0 0 12px;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.site-footer ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+    font-size: 0.84375rem;
+}
+
+.site-footer button,
+.site-footer a {
+    background: none;
+    border: none;
+    padding: 0;
+    color: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition: color 160ms ease;
+}
+
+.site-footer button:hover,
+.site-footer a:hover {
+    color: #f3d058;
+}
+
+.footer-bottom {
+    margin-top: 34px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 0.84375rem;
+    color: rgba(255, 255, 255, 0.78);
 }
 
 .footer {
     flex-shrink: 0;
+}
+
+@media (max-width: 980px) {
+    .borala-header-nav {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+}
+
+@media (max-width: 680px) {
+    .borala-wrap {
+        padding-inline: 16px;
+    }
+
+    .logo img {
+        height: 34px;
+    }
+
+    .borala-btn-signup {
+        padding: 8px 16px;
+        font-size: 0.84375rem;
+    }
+
+    .footer-grid {
+        grid-template-columns: 1fr;
+        gap: 24px;
+    }
 }

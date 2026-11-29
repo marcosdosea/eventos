@@ -4,17 +4,17 @@
 @inject SignInManager<UsuarioIdentity> SignInManager
 @inject UserManager<UsuarioIdentity> UserManager
 
-<ul class="navbar-nav d-flex flex-row">
+<ul class="navbar-nav d-flex flex-row align-items-center gap-2 mb-0">
     @if (SignInManager.IsSignedIn(User))
     {
-        <div class="flex-shrink-0 dropdown">
-            <a href="#" class="d-block link-dark text-decoration-none dropdown-toggle" id="dropdownUser2" data-bs-toggle="dropdown" aria-expanded="false">
-                Ol�, Bem-vindo!
-                <img src="/img/img-user.svg" alt="User" width="32" height="32" class="rounded-circle ms-2">
+        <li class="nav-item dropdown flex-shrink-0">
+            <a href="#" class="d-flex align-items-center link-dark text-decoration-none dropdown-toggle" id="dropdownUser2" data-bs-toggle="dropdown" aria-expanded="false">
+                <span>Olá, @(string.IsNullOrWhiteSpace(ViewBag.NomeUsuario as string) ? "Bem-vindo" : ViewBag.NomeUsuario)!</span>
+                <img src="/img/img-user.svg" alt="Foto do usuário" width="32" height="32" class="rounded-circle ms-2">
             </a>
-            <ul class="dropdown-menu text-small shadow" aria-labelledby="dropdownUser2">
+            <ul class="dropdown-menu dropdown-menu-end text-small shadow" aria-labelledby="dropdownUser2">
                 <li>
-                    <a class="dropdown-item" asp-area="Identity" asp-page="/Account/Manage/Index" title="Manage">Gerenciar Conta</a>
+                    <a class="dropdown-item" asp-area="Identity" asp-page="/Account/Manage/Index" title="Gerenciar Conta">Gerenciar Conta</a>
                 </li>
                 <li>
                     <a class="dropdown-item" asp-area="" asp-controller="Pessoa" asp-action="PreferenciasInteresse" title="Áreas de Interesse">Áreas de Interesse</a>
@@ -24,7 +24,6 @@
                     <li>
                         <a class="dropdown-item" style="cursor: pointer;" onclick="exibirModalSelecionarPerfil()" data-bs-toggle="modal" data-bs-target="#modalEscolherPerfil">Selecionar Perfil</a>
                     </li>
-
                 }
                 <li><hr class="dropdown-divider"></li>
                 <li>
@@ -33,19 +32,15 @@
                     </form>
                 </li>
             </ul>
-        </div>
+        </li>
     }
     else
     {
-        <li class="nav-item me-3">
-            <a class="btn btn-blue-normal color-white" id="login" asp-area="Identity" asp-page="/Account/Login">Entrar</a>
+        <li class="nav-item">
+            <a class="borala-nav-entrar" id="login" asp-area="Identity" asp-page="/Account/Login">Entrar</a>
         </li>
         <li class="nav-item">
-            <a class="btn btn-outline-blue-normal" id="register" asp-area="Identity" asp-page="/Account/Register">Cadastre-se</a>
+            <a class="borala-btn-signup" id="register" asp-area="Identity" asp-page="/Account/Register">Criar conta</a>
         </li>
     }
-    
 </ul>
-
-
- 

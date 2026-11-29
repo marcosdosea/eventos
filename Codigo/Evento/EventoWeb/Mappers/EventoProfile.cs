@@ -13,7 +13,10 @@ public class EventoProfile : Profile
 		.ForMember(dest => dest.ImagemPortal, opt => opt.MapFrom(src => src.ImagemPortal != null ? FormFileToByteArray(src.ImagemPortal) : null))
 		.ReverseMap()
         .ForMember(dest => dest.ImagemPortal, opt => opt.Ignore())
-        .ForMember(dest => dest.ImagemPortalBase64, opt => opt.MapFrom(src => src.ImagemPortal != null ? Convert.ToBase64String(src.ImagemPortal) : string.Empty))
+        .ForMember(dest => dest.PossuiImagemPortal, opt => opt.MapFrom(src => src.ImagemPortal != null && src.ImagemPortal.Length > 0))
+        .ForMember(dest => dest.ImagemPortalBase64, opt => opt.MapFrom(src => src.ImagemPortal != null && src.ImagemPortal.Length > 1 ? Convert.ToBase64String(src.ImagemPortal) : string.Empty))
+        .ForMember(dest => dest.NomeTipoEvento, opt => opt.MapFrom(src => src.IdTipoEventoNavigation != null ? src.IdTipoEventoNavigation.Nome : null))
+        .ForMember(dest => dest.PossuiSubeventos, opt => opt.MapFrom(src => src.Subeventos != null && src.Subeventos.Any()))
         .ForMember(dest => dest.IdAreaInteresses, opt => opt.MapFrom(src => src.IdAreaInteresses != null ? src.IdAreaInteresses.Select(ai => ai.Id).ToList() : new List<uint>()));
 
     }

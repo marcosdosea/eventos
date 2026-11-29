@@ -1,127 +1,196 @@
 @model IEnumerable<EventoWeb.Models.EventoModel>
+@using EventoWeb.Models
 
 @{
-    ViewData["Title"] = "Buscar Eventos";
+    ViewData["Title"] = "Explorar Eventos";
+    ViewData["RodapeCompleto"] = true;
+
+    var eventos = Model?.ToList() ?? new List<EventoModel>();
+    var eventosGerenciadosIds = ViewBag.EventosGerenciadosIds as HashSet<uint> ?? new HashSet<uint>();
+    var filtro = ViewBag.FiltroAtual as Core.DTO.EventoFilterDTO ?? new Core.DTO.EventoFilterDTO();
+
+    bool hasStateFilter = !string.IsNullOrEmpty(filtro.Estado);
+    bool hasCityFilter = !string.IsNullOrEmpty(filtro.Cidade);
+    bool hasLocationFilter = hasStateFilter || hasCityFilter;
+    bool hasAnyFilter = hasLocationFilter ||
+                        !string.IsNullOrWhiteSpace(filtro.TermoBusca) ||
+                        filtro.IdTipoEvento.HasValue ||
+                        filtro.IdAreaInteresse.HasValue ||
+                        filtro.Data.HasValue ||
+                        filtro.PossuiSubeventos == true ||
+                        filtro.Gratuito == true ||
+                        filtro.PossuiCertificado == true;
+
+    int totalRegistros = ViewBag.TotalRegistros as int? ?? eventos.Count;
+    int paginaAtual = ViewBag.PaginaAtual as int? ?? 1;
+    int totalPaginas = ViewBag.TotalPaginas as int? ?? 0;
+    string nomeEstadoAtivo = ViewBag.NomeEstadoAtivo as string ?? "Todo o Brasil";
+
+    string? ObterTextoSelect(Microsoft.AspNetCore.Mvc.Rendering.SelectList? lista, string? valor)
+    {
+        if (lista == null || string.IsNullOrEmpty(valor)) return null;
+        return lista.FirstOrDefault(item => item.Value == valor)?.Text;
+    }
+
+    var nomeTipoSelecionado = ObterTextoSelect(ViewBag.TiposEventos as Microsoft.AspNetCore.Mvc.Rendering.SelectList, filtro.IdTipoEvento?.ToString());
+    var nomeAreaSelecionada = ObterTextoSelect(ViewBag.AreasInteresse as Microsoft.AspNetCore.Mvc.Rendering.SelectList, filtro.IdAreaInteresse?.ToString());
 }
 
-<link rel="stylesheet" href="~/css/_Layout_Inicio.css" />
+@section Styles {
+    <link rel="stylesheet" href="~/css/_Layout_Inicio.css" asp-append-version="true" />
+}
 
-<section class="eventos">
-    <h1>Resultados da Busca</h1>
+<section class="buscar-page py-3 py-md-4">
+    <div class="grid-head">
+        <div>
+            <h1 class="section-h2 mb-1">
+                @(string.IsNullOrWhiteSpace(filtro.TermoBusca)
+                    ? "Explorar eventos"
+                    : $"Resultados para \"{filtro.TermoBusca}\"")
+            </h1>
+            <p class="section-sub tabular-nums mb-0">
+                @totalRegistros @(totalRegistros == 1 ? "evento encontrado" : "eventos encontrados") em @nomeEstadoAtivo
+            </p>
+        </div>
 
-    @{
-        var filtroLocal = ViewBag.FiltroAtual as Core.DTO.EventoFilterDTO;
-        bool hasStateFilter = !string.IsNullOrEmpty(filtroLocal?.Estado);
-        bool hasCityFilter = !string.IsNullOrEmpty(filtroLocal?.Cidade);
-        bool hasLocationFilter = hasStateFilter || hasCityFilter;
-    }
-    @if (hasLocationFilter)
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            @if (hasAnyFilter)
+            {
+                <a asp-controller="Home" asp-action="Buscar" class="btn-outline-pill">
+                    <i class="bi bi-x-circle" aria-hidden="true"></i>
+                    <span>Limpar filtros</span>
+                </a>
+            }
+            <a asp-controller="Home" asp-action="Index" asp-route-vitrine="true" class="btn-soft">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                <span>Voltar para a vitrine</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="quick-bar-row mb-4">
+        <div class="quick-scroll">
+            <div class="quick-filter-bar" role="navigation" aria-label="Filtros rápidos de busca">
+                <a class="seg-tab @(filtro.Gratuito != true && filtro.PossuiCertificado != true && filtro.PossuiSubeventos != true ? "is-active" : "")"
+                   href="@Url.Action("Buscar", "Home", new { TermoBusca = filtro.TermoBusca, IdAreaInteresse = filtro.IdAreaInteresse, IdTipoEvento = filtro.IdTipoEvento, Data = filtro.Data?.ToString("yyyy-MM-dd"), Estado = filtro.Estado, Cidade = filtro.Cidade })">
+                    Todos
+                </a>
+                <a class="seg-tab @(filtro.Gratuito == true ? "is-active" : "")"
+                   href="@Url.Action("Buscar", "Home", new { TermoBusca = filtro.TermoBusca, IdAreaInteresse = filtro.IdAreaInteresse, IdTipoEvento = filtro.IdTipoEvento, Data = filtro.Data?.ToString("yyyy-MM-dd"), Estado = filtro.Estado, Cidade = filtro.Cidade, Gratuito = filtro.Gratuito == true ? (bool?)null : true, PossuiCertificado = filtro.PossuiCertificado, PossuiSubeventos = filtro.PossuiSubeventos })">
+                    Gratuitos
+                </a>
+                <a class="seg-tab @(filtro.PossuiCertificado == true ? "is-active" : "")"
+                   href="@Url.Action("Buscar", "Home", new { TermoBusca = filtro.TermoBusca, IdAreaInteresse = filtro.IdAreaInteresse, IdTipoEvento = filtro.IdTipoEvento, Data = filtro.Data?.ToString("yyyy-MM-dd"), Estado = filtro.Estado, Cidade = filtro.Cidade, Gratuito = filtro.Gratuito, PossuiCertificado = filtro.PossuiCertificado == true ? (bool?)null : true, PossuiSubeventos = filtro.PossuiSubeventos })">
+                    Com certificado
+                </a>
+                <a class="seg-tab @(filtro.PossuiSubeventos == true ? "is-active" : "")"
+                   href="@Url.Action("Buscar", "Home", new { TermoBusca = filtro.TermoBusca, IdAreaInteresse = filtro.IdAreaInteresse, IdTipoEvento = filtro.IdTipoEvento, Data = filtro.Data?.ToString("yyyy-MM-dd"), Estado = filtro.Estado, Cidade = filtro.Cidade, Gratuito = filtro.Gratuito, PossuiCertificado = filtro.PossuiCertificado, PossuiSubeventos = filtro.PossuiSubeventos == true ? (bool?)null : true })">
+                    Com subeventos
+                </a>
+            </div>
+        </div>
+    </div>
+
+    @if (hasLocationFilter || !string.IsNullOrEmpty(nomeTipoSelecionado) || !string.IsNullOrEmpty(nomeAreaSelecionada) || filtro.Data.HasValue)
     {
-        <div class="container-fluid px-3">
-            <div class="badge-location-filter">
-                <i class="bi bi-geo-alt-fill"></i>
-                Resultados filtrados por: @(hasCityFilter ? $"{filtroLocal.Cidade} ({filtroLocal.Estado})" : $"Todo o estado ({filtroLocal.Estado})")
-                <button type="button" class="btn-clear-location" aria-label="Remover filtro de localização" onclick="clearSearchLocationFilter()">
-                    <i class="bi bi-x"></i>
-                </button>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+            @if (hasLocationFilter)
+            {
+                <div class="badge-location-filter mb-0">
+                    <i class="bi bi-geo-alt-fill" aria-hidden="true"></i>
+                    <span>@(hasCityFilter ? $"{filtro.Cidade} ({filtro.Estado})" : $"Estado: {filtro.Estado}")</span>
+                    <button type="button" class="btn-clear-location" aria-label="Remover filtro de localização" onclick="clearSearchLocationFilter()">
+                        <i class="bi bi-x" aria-hidden="true"></i>
+                    </button>
+                </div>
+            }
+            @if (!string.IsNullOrEmpty(nomeTipoSelecionado))
+            {
+                <a class="badge-location-filter mb-0 text-decoration-none"
+                   href="@Url.Action("Buscar", "Home", new { TermoBusca = filtro.TermoBusca, IdAreaInteresse = filtro.IdAreaInteresse, Data = filtro.Data?.ToString("yyyy-MM-dd"), Estado = filtro.Estado, Cidade = filtro.Cidade, PossuiSubeventos = filtro.PossuiSubeventos, Gratuito = filtro.Gratuito, PossuiCertificado = filtro.PossuiCertificado })"
+                   title="Remover filtro de categoria">
+                    <i class="bi bi-tag-fill" aria-hidden="true"></i>
+                    <span>@nomeTipoSelecionado</span>
+                    <i class="bi bi-x" aria-hidden="true"></i>
+                </a>
+            }
+            @if (!string.IsNullOrEmpty(nomeAreaSelecionada))
+            {
+                <a class="badge-location-filter mb-0 text-decoration-none"
+                   href="@Url.Action("Buscar", "Home", new { TermoBusca = filtro.TermoBusca, IdTipoEvento = filtro.IdTipoEvento, Data = filtro.Data?.ToString("yyyy-MM-dd"), Estado = filtro.Estado, Cidade = filtro.Cidade, PossuiSubeventos = filtro.PossuiSubeventos, Gratuito = filtro.Gratuito, PossuiCertificado = filtro.PossuiCertificado })"
+                   title="Remover filtro de área de interesse">
+                    <i class="bi bi-bookmark-star-fill" aria-hidden="true"></i>
+                    <span>@nomeAreaSelecionada</span>
+                    <i class="bi bi-x" aria-hidden="true"></i>
+                </a>
+            }
+            @if (filtro.Data.HasValue)
+            {
+                <a class="badge-location-filter mb-0 text-decoration-none"
+                   href="@Url.Action("Buscar", "Home", new { TermoBusca = filtro.TermoBusca, IdAreaInteresse = filtro.IdAreaInteresse, IdTipoEvento = filtro.IdTipoEvento, Estado = filtro.Estado, Cidade = filtro.Cidade, PossuiSubeventos = filtro.PossuiSubeventos, Gratuito = filtro.Gratuito, PossuiCertificado = filtro.PossuiCertificado })"
+                   title="Remover filtro de data">
+                    <i class="bi bi-calendar-event" aria-hidden="true"></i>
+                    <span>A partir de @filtro.Data.Value.ToString("dd/MM/yyyy")</span>
+                    <i class="bi bi-x" aria-hidden="true"></i>
+                </a>
+            }
+        </div>
+    }
+
+    @if (eventos.Count > 0)
+    {
+        <div class="grid-3 mb-4">
+            @foreach (var evento in eventos)
+            {
+                <partial name="_EventoCard" model="new EventoCardViewModel { Evento = evento, IsRail = false, IsGerenciado = eventosGerenciadosIds.Contains(evento.Id) }" />
+            }
+        </div>
+    }
+    else
+    {
+        <div class="empty-box my-4">
+            <div class="empty-ico"><i class="bi bi-search" aria-hidden="true"></i></div>
+            <h2 class="section-h2">Nenhum evento encontrado</h2>
+            <p class="section-sub">Experimente ajustar seus termos de busca, escolher outro estado ou remover alguns filtros.</p>
+            <div class="empty-actions">
+                <a asp-controller="Home" asp-action="Buscar" class="btn-primary-pill">Ver todos os eventos</a>
+                @if (hasLocationFilter)
+                {
+                    <button type="button" class="btn-outline-pill" onclick="clearSearchLocationFilter()">Buscar em Todo o Brasil</button>
+                }
             </div>
         </div>
     }
 
-    <div class="container-fluid px-3">
-        <div class="search-cards-grid" style="margin-bottom: 2rem;">
-            @if (Model != null && Model.Any())
-            {
-                foreach (var evento in Model)
+    @if (totalPaginas > 1)
+    {
+        bool primeiraPagina = paginaAtual <= 1;
+        bool ultimaPagina = paginaAtual >= totalPaginas;
+        <nav aria-label="Navegação de páginas de eventos" class="mt-4">
+            <ul class="pagination justify-content-center borala-pagination">
+                <li class="page-item @(primeiraPagina ? "disabled" : "")">
+                    <a class="page-link" href="@(primeiraPagina ? null : Url.Action("Buscar", new { pagina = paginaAtual - 1, TermoBusca = filtro.TermoBusca, IdAreaInteresse = filtro.IdAreaInteresse, IdTipoEvento = filtro.IdTipoEvento, Data = filtro.Data?.ToString("yyyy-MM-dd"), Estado = filtro.Estado, Cidade = filtro.Cidade, PossuiSubeventos = filtro.PossuiSubeventos, Gratuito = filtro.Gratuito, PossuiCertificado = filtro.PossuiCertificado }))" aria-label="Anterior" aria-disabled="@(primeiraPagina ? "true" : null)">
+                        &laquo; Anterior
+                    </a>
+                </li>
+
+                @for (int i = 1; i <= totalPaginas; i++)
                 {
-                    bool inscricaoAberta = (!evento.DataInicioInscricao.HasValue || evento.DataInicioInscricao <= DateTime.Now) && (!evento.DataFimInscricao.HasValue || evento.DataFimInscricao >= DateTime.Now);
-                    bool inscricaoFutura = evento.DataInicioInscricao.HasValue && evento.DataInicioInscricao > DateTime.Now;
-                    bool eventoGratuito = evento.InscricaoGratuita == 1 || evento.ValorInscricao == 0;
-
-                    <div class="card">
-                        <div style="position: relative; line-height: 0;">
-                            <img src="~/Imagens_Eventos/Evento-BoraLa.png" alt="Imagem do Evento" style="width: 100%;">
-                            <div class="badges-container" style="position: absolute; bottom: 8px; left: 8px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; margin: 0;">
-                                @if (inscricaoAberta)
-                                {
-                                    <span class="badge badge-open">Inscrições Abertas</span>
-                                }
-                                else if (inscricaoFutura)
-                                {
-                                    <span class="badge badge-future">Em breve</span>
-                                }
-                                else
-                                {
-                                    <span class="badge badge-closed">Inscrições Encerradas</span>
-                                }
-                                
-                                @if (eventoGratuito)
-                                {
-                                    <span class="badge badge-free">Gratuito</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-warning text-dark border-0 rounded-pill px-2 py-1 shadow-sm" style="font-size: 0.8rem; font-weight: 600;">R$ @evento.ValorInscricao.ToString("F2")</span>
-                                }
-                            </div>
-                        </div>
-                        
-                        <div class="card-content">
-                            <h2>@evento.Nome</h2>
-                            
-                            @{
-                                var descricaoCompleta = string.IsNullOrWhiteSpace(evento.Descricao)
-                                    ? "Descrição indisponível"
-                                    : evento.Descricao;
-                            }
-                            <p class="card-description">@descricaoCompleta</p>
-                            
-                            <a asp-action="realizarInscricao" asp-controller="Inscricao" asp-route-idEvento="@evento.Id">
-                                <button class="btn btn-blue-normal">Bora lá</button>
-                            </a>
-                        </div>
-                    </div>
+                    <li class="page-item @(i == paginaAtual ? "active" : "")">
+                        <a class="page-link tabular-nums" href="@Url.Action("Buscar", new { pagina = i, TermoBusca = filtro.TermoBusca, IdAreaInteresse = filtro.IdAreaInteresse, IdTipoEvento = filtro.IdTipoEvento, Data = filtro.Data?.ToString("yyyy-MM-dd"), Estado = filtro.Estado, Cidade = filtro.Cidade, PossuiSubeventos = filtro.PossuiSubeventos, Gratuito = filtro.Gratuito, PossuiCertificado = filtro.PossuiCertificado })">@i</a>
+                    </li>
                 }
-            }
-            else
-            {
-                <div class="text-center p-4 my-5 mx-auto empty-state-alert">
-                    <i class="bi bi-search fs-1 text-muted mb-3 d-block"></i>
-                    <h4 class="fw-bold empty-state-alert-title">Nenhum evento encontrado!</h4>
-                    <p class="mb-0 empty-state-alert-text">Experimente ajustar seus termos de busca, pesquisar por palavras mais curtas, ou remover alguns filtros para encontrar mais resultados.</p>
-                </div>
-            }
-        </div>
 
-        @if (ViewBag.TotalPaginas > 0)
-        {
-            var filter = ViewBag.FiltroAtual as Core.DTO.EventoFilterDTO;
-            bool primeiraPagina = ViewBag.PaginaAtual <= 1;
-            bool ultimaPagina = ViewBag.PaginaAtual >= ViewBag.TotalPaginas;
-            <nav aria-label="Navegação de páginas de eventos">
-                <ul class="pagination justify-content-center custom-pagination">
-                    <li class="page-item @(primeiraPagina ? "disabled" : "")">
-                        <a class="page-link" href="@(primeiraPagina ? null : Url.Action("Buscar", new { pagina = ViewBag.PaginaAtual - 1, TermoBusca = filter?.TermoBusca, IdAreaInteresse = filter?.IdAreaInteresse, IdTipoEvento = filter?.IdTipoEvento, Data = filter?.Data?.ToString("yyyy-MM-dd"), Estado = filter?.Estado, Cidade = filter?.Cidade, PossuiSubeventos = filter?.PossuiSubeventos }))" aria-label="Anterior" aria-disabled="@(primeiraPagina ? "true" : null)">
-                            <span aria-hidden="true">&laquo; Anterior</span>
-                        </a>
-                    </li>
-                    
-                    @for (int i = 1; i <= ViewBag.TotalPaginas; i++)
-                    {
-                        <li class="page-item @(i == ViewBag.PaginaAtual ? "active" : "")">
-                            <a class="page-link" href="@Url.Action("Buscar", new { pagina = i, TermoBusca = filter?.TermoBusca, IdAreaInteresse = filter?.IdAreaInteresse, IdTipoEvento = filter?.IdTipoEvento, Data = filter?.Data?.ToString("yyyy-MM-dd"), Estado = filter?.Estado, Cidade = filter?.Cidade, PossuiSubeventos = filter?.PossuiSubeventos })">@i</a>
-                        </li>
-                    }
-
-                    <li class="page-item @(ultimaPagina ? "disabled" : "")">
-                        <a class="page-link" href="@(ultimaPagina ? null : Url.Action("Buscar", new { pagina = ViewBag.PaginaAtual + 1, TermoBusca = filter?.TermoBusca, IdAreaInteresse = filter?.IdAreaInteresse, IdTipoEvento = filter?.IdTipoEvento, Data = filter?.Data?.ToString("yyyy-MM-dd"), Estado = filter?.Estado, Cidade = filter?.Cidade, PossuiSubeventos = filter?.PossuiSubeventos }))" aria-label="Próximo" aria-disabled="@(ultimaPagina ? "true" : null)">
-                            <span aria-hidden="true">Próximo &raquo;</span>
-                        </a>
-                    </li>
-                </ul>
-            </nav>
-        }
-    </div>
+                <li class="page-item @(ultimaPagina ? "disabled" : "")">
+                    <a class="page-link" href="@(ultimaPagina ? null : Url.Action("Buscar", new { pagina = paginaAtual + 1, TermoBusca = filtro.TermoBusca, IdAreaInteresse = filtro.IdAreaInteresse, IdTipoEvento = filtro.IdTipoEvento, Data = filtro.Data?.ToString("yyyy-MM-dd"), Estado = filtro.Estado, Cidade = filtro.Cidade, PossuiSubeventos = filtro.PossuiSubeventos, Gratuito = filtro.Gratuito, PossuiCertificado = filtro.PossuiCertificado }))" aria-label="Próximo" aria-disabled="@(ultimaPagina ? "true" : null)">
+                        Próximo &raquo;
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    }
 </section>
 
-
+@section Scripts {
+    <script src="~/js/homeVitrine.js" asp-append-version="true"></script>
+}
