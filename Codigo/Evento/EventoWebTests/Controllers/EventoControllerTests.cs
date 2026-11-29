@@ -1200,7 +1200,8 @@ namespace EventoWeb.Controllers.Tests
             Assert.AreEqual("evt-workshop.jpg", EventoController.ResolverArquivoCapaPadrao(2, "Workshop .NET", null, "Workshop", 5));
             Assert.AreEqual("evt-oficina.jpg", EventoController.ResolverArquivoCapaPadrao(2, "Mini-curso de Banco de Dados", null, "Mini-curso", 2));
             Assert.AreEqual("evt-simposio.jpg", EventoController.ResolverArquivoCapaPadrao(2, "Simpósio de Enfermagem", null, "Simpósio", 3));
-            Assert.AreEqual("hero-congresso.jpg", EventoController.ResolverArquivoCapaPadrao(2, "Congresso de Tecnologia", null, "Congresso", 4));
+            Assert.AreEqual("evt-forum-ux.jpg", EventoController.ResolverArquivoCapaPadrao(2, "Congresso de Tecnologia", null, "Congresso", 4));
+            Assert.AreEqual("hero-congresso.jpg", EventoController.ResolverArquivoCapaPadrao(3, "Congresso de Inovação", null, "Congresso", 4));
         }
 
         private IEnumerable<Evento> GetTestEventos()

@@ -65,34 +65,6 @@
                             <button class="navbar-toggler navbar-light custom-toggler me-3" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasNavbar" aria-controls="offcanvasNavbar" aria-label="Toggle navigation">
                                 <span class="navbar-toggler-icon"></span>
                             </button>
-                            <div class="offcanvas offcanvas-start" tabindex="-1" id="offcanvasNavbar" aria-labelledby="offcanvasNavbarLabel">
-                                <div class="offcanvas-header">
-                                    <h5 class="offcanvas-title" id="offcanvasNavbarLabel">Menu</h5>
-                                    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
-                                </div>
-                                <div class="offcanvas-body">
-                                    <ul class="navbar-nav justify-content-start flex-grow-1 pe-3">
-                                        <li class="nav-item">
-                                            <a class="nav-link active titulo blue-normal fw-bold" >Colaborador</a>
-                                        </li>
-                                        <li class="nav-item">
-                                            <a class="nav-link opcao" asp-controller="Evento" asp-action="GerenciarEventoListar">Eventos</a>
-                                        </li>
-                                        @if (possuiEvento)
-                                        {
-                                            <li class="nav-item">
-                                                <a class="nav-link opcao" asp-controller="ParticipacaoPessoaEvento" asp-action="Frequencia" asp-route-idEvento="@eventoId">Frequência</a>
-                                            </li>
-                                            <li class="nav-item">
-                                                <a class="nav-link opcao" asp-controller="Evento" asp-action="CreateParticipante" asp-route-idEvento="@eventoId">Inscrições</a>
-                                            </li>
-                                            <li class="nav-item">
-                                                <a class="nav-link opcao" asp-controller="Modelocracha" asp-action="EmitirCracha" asp-route-idEvento="@eventoId">Emitir Crachá</a>
-                                            </li>
-                                        }
-                                    </ul>
-                                </div>
-                            </div>
                         }
 
                         <div class="logo">
@@ -171,6 +143,38 @@
             </nav>
         </div>
     </header>
+
+    @if (!isGerenciarEventoListar)
+    {
+        <div class="offcanvas offcanvas-start" tabindex="-1" id="offcanvasNavbar" aria-labelledby="offcanvasNavbarLabel">
+            <div class="offcanvas-header">
+                <h5 class="offcanvas-title" id="offcanvasNavbarLabel">Menu</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+            </div>
+            <div class="offcanvas-body">
+                <ul class="navbar-nav justify-content-start flex-grow-1 pe-3">
+                    <li class="nav-item">
+                        <a class="nav-link active titulo blue-normal fw-bold">Colaborador</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link opcao" asp-controller="Evento" asp-action="GerenciarEventoListar">Eventos</a>
+                    </li>
+                    @if (possuiEvento)
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link opcao" asp-controller="ParticipacaoPessoaEvento" asp-action="Frequencia" asp-route-idEvento="@eventoId">Frequência</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link opcao" asp-controller="Evento" asp-action="CreateParticipante" asp-route-idEvento="@eventoId">Inscrições</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link opcao" asp-controller="Modelocracha" asp-action="EmitirCracha" asp-route-idEvento="@eventoId">Emitir Crachá</a>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    }
 
     @if (isFullBleed)
     {

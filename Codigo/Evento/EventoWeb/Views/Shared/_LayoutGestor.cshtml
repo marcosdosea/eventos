@@ -69,67 +69,6 @@
                             <span class="navbar-toggler-icon"></span>
                         </button>
                     }
-                    
-                    @if (!isGerenciarEventoListar)
-                    {
-                        <div class="offcanvas offcanvas-start" tabindex="-1" id="offcanvasNavbar" aria-labelledby="offcanvasNavbarLabel">
-                            <div class="offcanvas-header">
-                                <h5 class="offcanvas-title" id="offcanvasNavbarLabel">Menu</h5>
-                                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
-                            </div>
-                            <div class="offcanvas-body">
-                                @if (User.Identity.IsAuthenticated && User.IsInRole("GESTOR"))
-                                {
-                                    <ul class="navbar-nav justify-content-start flex-grow-1 pe-3">
-                                            <li class="nav-item">
-                                                <a class="nav-link active titulo blue-normal fw-bold">Gestor do Evento</a>
-                                            </li>
-                                            @if (possuiEvento)
-                                            {
-                                                <li class="nav-item">
-                                                    <a class="nav-link opcao" asp-controller="Evento" asp-action="GerenciarEventoListar">
-                                                        Eventos
-                                                    </a>
-                                                </li>
-                                                <li class="nav-item">
-                                                    <a class="nav-link opcao" asp-controller="Evento" asp-action="CreateParticipante" asp-route-idEvento="@eventoId">Inscrições</a>
-                                                </li>
-                                                <li class="nav-item">
-                                                    <a class="nav-link opcao" asp-controller="ParticipacaoPessoaEvento" asp-action="Frequencia" asp-route-idEvento="@eventoId">Frequência</a>
-                                                </li>
-                                                <li class="nav-item">
-                                                    <a class="nav-link opcao" asp-controller="Evento" asp-action="CreateColaborador" asp-route-idEvento="@eventoId">Colaboradores</a>
-                                                </li>
-                                                <li class="nav-item">
-                                                    <a class="nav-link opcao" asp-controller="Evento" asp-action="GerenciarEvento" asp-route-idEvento="@eventoId">Detalhes do Evento</a>
-                                                </li>
-                                                <li class="nav-item">
-                                                    <a class="nav-link opcao" asp-controller="Subevento" asp-action="Index" asp-route-idEvento="@eventoId">SubEventos</a>
-                                                </li>
-                                                <li class="nav-item">
-                                                    <a class="nav-link opcao" asp-controller="TipoInscricao" asp-action="Index" asp-route-idEvento="@eventoId">Tipo Inscrição </a>
-                                                </li>
-                                                <li class="nav-item">
-                                                    <a class="nav-link opcao" asp-controller="Modelocracha" asp-action="Index" asp-route-idEvento="@eventoId">Modelo Crachá</a>
-                                                </li>
-                                                <li class="nav-item">
-                                                    <a class="nav-link opcao" asp-controller="Modelocracha" asp-action="EmitirCracha" asp-route-idEvento="@eventoId">Emitir Crachá</a>
-                                                </li>
-                                                <li class="nav-item">
-                                                    <a class="nav-link opcao" asp-controller="Modelocertificado" asp-action="Index" asp-route-idEvento="@eventoId">Modelo Certificado</a>
-                                                </li>
-                                            }
-                                            else
-                                            {
-                                                <li class="nav-item">
-                                                    <a class="nav-link opcao" asp-controller="Evento" asp-action="GerenciarEventoListar">Eventos</a>
-                                                </li>
-                                            }
-                                    </ul>
-                                }
-                            </div>
-                        </div>
-                    }
 
                     <div class="logo">
                         <a href="@Url.Action("Index", "Home", new { area = "", vitrine = true })" title="Ir para a página inicial">
@@ -206,6 +145,65 @@
             </nav>
         </div>
     </header>
+
+    @if (!isGerenciarEventoListar)
+    {
+        <div class="offcanvas offcanvas-start" tabindex="-1" id="offcanvasNavbar" aria-labelledby="offcanvasNavbarLabel">
+            <div class="offcanvas-header">
+                <h5 class="offcanvas-title" id="offcanvasNavbarLabel">Menu</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+            </div>
+            <div class="offcanvas-body">
+                @if (User.Identity.IsAuthenticated && User.IsInRole("GESTOR"))
+                {
+                    <ul class="navbar-nav justify-content-start flex-grow-1 pe-3">
+                        <li class="nav-item">
+                            <a class="nav-link active titulo blue-normal fw-bold">Gestor do Evento</a>
+                        </li>
+                        @if (possuiEvento)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link opcao" asp-controller="Evento" asp-action="GerenciarEventoListar">Eventos</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link opcao" asp-controller="Evento" asp-action="CreateParticipante" asp-route-idEvento="@eventoId">Inscrições</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link opcao" asp-controller="ParticipacaoPessoaEvento" asp-action="Frequencia" asp-route-idEvento="@eventoId">Frequência</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link opcao" asp-controller="Evento" asp-action="CreateColaborador" asp-route-idEvento="@eventoId">Colaboradores</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link opcao" asp-controller="Evento" asp-action="GerenciarEvento" asp-route-idEvento="@eventoId">Detalhes do Evento</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link opcao" asp-controller="Subevento" asp-action="Index" asp-route-idEvento="@eventoId">SubEventos</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link opcao" asp-controller="TipoInscricao" asp-action="Index" asp-route-idEvento="@eventoId">Tipo Inscrição</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link opcao" asp-controller="Modelocracha" asp-action="Index" asp-route-idEvento="@eventoId">Modelo Crachá</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link opcao" asp-controller="Modelocracha" asp-action="EmitirCracha" asp-route-idEvento="@eventoId">Emitir Crachá</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link opcao" asp-controller="Modelocertificado" asp-action="Index" asp-route-idEvento="@eventoId">Modelo Certificado</a>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link opcao" asp-controller="Evento" asp-action="GerenciarEventoListar">Eventos</a>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    }
 
     @if (isFullBleed)
     {

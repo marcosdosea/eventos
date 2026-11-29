@@ -18,13 +18,12 @@ header {
 }
 
 .borala-header-vitrine {
-    background-color: rgba(247, 248, 255, 0.92);
-    backdrop-filter: blur(12px);
+    background-color: #f7f8ff;
     box-shadow: none;
 }
 
 .borala-header-vitrine.is-scrolled {
-    background-color: rgba(255, 255, 255, 0.96);
+    background-color: #ffffff;
     box-shadow: 0 1px 0 #e2e8f0, 0 10px 28px rgba(12, 16, 73, 0.06);
 }
 

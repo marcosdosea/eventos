@@ -1221,12 +1221,16 @@ namespace EventoWeb.Controllers
                 return "evt-teatro.jpg";
             if (ContemAlgum(texto, "coral", "sinfônic", "sinfonic", "orquestra", "religios"))
                 return "evt-coral.jpg";
-            if (ContemAlgum(texto, "show", "música", "musica", "jazz", "rock", "banda", "som da orla"))
+            if (ContemAlgum(texto, "show", "música", "musica", "jazz", "rock", "banda", "som da orla", "festival musical"))
                 return "evt-show-jazz.jpg";
-            if (ContemAlgum(texto, "cultural", "folclór", "folclor", "patrimônio", "patrimonio", "literatura", "arte", "feira"))
+            if (ContemAlgum(texto, "cultural", "folclór", "folclor", "patrimônio", "patrimonio", "literatura", "arte", "bordado", "feira", "agrícol", "agricol", "agronegócio", "agronegocio", "milho"))
                 return "evt-cultural.jpg";
-            if (ContemAlgum(texto, "oficina", "design", "ux", "acessibilidade", "empreendedor", "prátic", "pratic"))
+            if (ContemAlgum(texto, "saúde", "saude", "enfermagem", "odontologia", "medicina", "veterinária", "veterinaria", "clínic", "clinic", "hospitalar"))
+                return "evt-simposio.jpg";
+            if (ContemAlgum(texto, "oficina", "design", "ux", "acessibilidade", "empreendedor", "prátic", "pratic", "educação", "educacao"))
                 return "evt-oficina.jpg";
+            if (ContemAlgum(texto, "tecnologia", "inovação", "inovacao", "inteligência artificial", "computação", "computacao", "software", "direito digital", "lgpd", "energias", "industrial", "logístico", "logistico", "meio ambiente", "sustentabilidade"))
+                return id % 2 == 0 ? "evt-forum-ux.jpg" : "hero-congresso.jpg";
 
             bool par = id % 2 == 0;
             if (tipo.Contains("show") || idTipoEvento == 6)
