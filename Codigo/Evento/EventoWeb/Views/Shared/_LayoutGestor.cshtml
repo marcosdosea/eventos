@@ -29,13 +29,18 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(ViewData["Title"] != null ? $"{ViewData["Title"]} - Boralá" : "Boralá")</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" type="text/css" href="~/css/style.css" asp-append-version="true">
-    <link rel="stylesheet" type="text/css" href="~/css/headerAndFooter.css">
+    <link rel="stylesheet" type="text/css" href="~/css/headerAndFooter.css" asp-append-version="true">
     <link rel="stylesheet" type="text/css" href="~/css/headerSearch.css" asp-append-version="true">
     <link rel="stylesheet" type="text/css" href="~/css/location.css" asp-append-version="true">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.10.0/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    @await RenderSectionAsync("Styles", required: false)
 </head>
 
 <body>
@@ -43,11 +48,14 @@
     @{
         var controller = ViewContext.RouteData.Values["controller"]?.ToString()?.ToLower();
         var action = ViewContext.RouteData.Values["action"]?.ToString()?.ToLower();
+        bool isHomeIndex = controller == "home" && action == "index";
+        bool isFullBleed = ViewData["FullBleed"] as bool? == true;
+        bool isVitrineFullBleed = isHomeIndex && isFullBleed;
         bool showLocation = (controller == "home" && (action == "index" || action == "buscar")) ||
                             (controller == "inscricao" && (action == "realizarinscricao" || action == "minhasinscricoes" || action == "realizarinscricaolote"));
     }
-    <header class="p-3 mb-3 border-bottom sticky-top bg-white">
-        <div class="container">
+    <header class="borala-header @(isFullBleed ? "borala-header-vitrine mb-0" : "mb-3 border-bottom") sticky-top" id="siteHeader">
+        <div class="@(isFullBleed ? "borala-wrap" : "container")">
             <nav class="navbar navbar-light p-0 w-100">
                 <div class="w-100 d-flex justify-content-between align-items-center flex-wrap flex-lg-nowrap">
                 
@@ -58,82 +66,28 @@
                     }
                     @if (!isGerenciarEventoListar)
                     {
-                        <button class="navbar-toggler navbar-light custom-toggler me-3" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasNavbar" aria-controls="offcanvasNavbar" aria-label="Toggle navigation">
+                        <button class="navbar-toggler navbar-light custom-toggler me-3" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasNavbar" aria-controls="offcanvasNavbar" aria-label="Alternar navegação">
                             <span class="navbar-toggler-icon"></span>
                         </button>
-                    }
-                    
-                    @if (!isGerenciarEventoListar)
-                    {
-                        <div class="offcanvas offcanvas-start" tabindex="-1" id="offcanvasNavbar" aria-labelledby="offcanvasNavbarLabel">
-                            <div class="offcanvas-header">
-                                <h5 class="offcanvas-title" id="offcanvasNavbarLabel">Menu</h5>
-                                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
-                            </div>
-                            <div class="offcanvas-body">
-                                @if (User.Identity.IsAuthenticated && User.IsInRole("GESTOR"))
-                                {
-                                    <ul class="navbar-nav justify-content-start flex-grow-1 pe-3">
-                                            <li class="nav-item">
-                                                <a class="nav-link active titulo blue-normal fw-bold">Gestor do Evento</a>
-                                            </li>
-                                            @if (possuiEvento)
-                                            {
-                                                <li class="nav-item">
-                                                    <a class="nav-link opcao" asp-controller="Evento" asp-action="GerenciarEventoListar">
-                                                        Eventos
-                                                    </a>
-                                                </li>
-                                                <li class="nav-item">
-                                                    <a class="nav-link opcao" asp-controller="Evento" asp-action="CreateParticipante" asp-route-idEvento="@eventoId">Inscrições</a>
-                                                </li>
-                                                <li class="nav-item">
-                                                    <a class="nav-link opcao" asp-controller="ParticipacaoPessoaEvento" asp-action="Frequencia" asp-route-idEvento="@eventoId">Frequência</a>
-                                                </li>
-                                                <li class="nav-item">
-                                                    <a class="nav-link opcao" asp-controller="Evento" asp-action="CreateColaborador" asp-route-idEvento="@eventoId">Colaboradores</a>
-                                                </li>
-                                                <li class="nav-item">
-                                                    <a class="nav-link opcao" asp-controller="Evento" asp-action="GerenciarEvento" asp-route-idEvento="@eventoId">Detalhes do Evento</a>
-                                                </li>
-                                                <li class="nav-item">
-                                                    <a class="nav-link opcao" asp-controller="Subevento" asp-action="Index" asp-route-idEvento="@eventoId">SubEventos</a>
-                                                </li>
-                                                <li class="nav-item">
-                                                    <a class="nav-link opcao" asp-controller="TipoInscricao" asp-action="Index" asp-route-idEvento="@eventoId">Tipo Inscrição </a>
-                                                </li>
-                                                <li class="nav-item">
-                                                    <a class="nav-link opcao" asp-controller="Modelocracha" asp-action="Index" asp-route-idEvento="@eventoId">Modelo Crachá</a>
-                                                </li>
-                                                <li class="nav-item">
-                                                    <a class="nav-link opcao" asp-controller="Modelocracha" asp-action="EmitirCracha" asp-route-idEvento="@eventoId">Emitir Crachá</a>
-                                                </li>
-                                                <li class="nav-item">
-                                                    <a class="nav-link opcao" asp-controller="Modelocertificado" asp-action="Index" asp-route-idEvento="@eventoId">Modelo Certificado</a>
-                                                </li>
-                                            }
-                                            else
-                                            {
-                                                <li class="nav-item">
-                                                    <a class="nav-link opcao" asp-controller="Evento" asp-action="GerenciarEventoListar">Eventos</a>
-                                                </li>
-                                            }
-                                    </ul>
-                                }
-                            </div>
-                        </div>
                     }
 
                     <div class="logo">
                         <a href="@Url.Action("Index", "Home", new { area = "", vitrine = true })" title="Ir para a página inicial">
-                            <img src="/img/LOGOTIPO.png" alt="Logotipo" />
+                            <img src="/img/LOGOTIPO.png" alt="Boralá Eventos" />
                         </a>
                     </div>
+                    @if (isVitrineFullBleed)
+                    {
+                        <div class="borala-header-nav d-none d-lg-flex ms-4">
+                            <a href="#explorar">Programação</a>
+                            <a href="#catalogo">Categorias</a>
+                            <a asp-controller="Evento" asp-action="GerenciarEventoListar">Meus Eventos</a>
+                        </div>
+                    }
                     </div>
                     
                     @{
-                        var showSearch = ViewContext.RouteData.Values["controller"]?.ToString() == "Home" && 
-                                         (ViewContext.RouteData.Values["action"]?.ToString() == "Index" || ViewContext.RouteData.Values["action"]?.ToString() == "Buscar");
+                        var showSearch = (isHomeIndex && !isVitrineFullBleed) || (controller == "home" && action == "buscar");
                     }
                     @if (showSearch)
                     {
@@ -155,7 +109,7 @@
                     <div class="dropdown">
                         <a href="#" class="d-flex align-items-center link-dark text-decoration-none dropdown-toggle" id="dropdownUser2" data-bs-toggle="dropdown" aria-expanded="false">
                             <span class="d-none d-md-block">Olá, @ViewBag.NomeUsuario!</span>
-                            <img src="/img/img-user.svg" alt="User" width="32" height="32" class="rounded-circle ms-2">
+                            <img src="/img/img-user.svg" alt="Foto do usuário" width="32" height="32" class="rounded-circle ms-2">
                         </a>
                     <ul class="dropdown-menu dropdown-menu-end text-small shadow" aria-labelledby="dropdownUser2">
                         <li>
@@ -163,7 +117,7 @@
                         </li>
                          
                         <li>
-                            <a class="dropdown-item" asp-area="Identity" asp-page="/Account/Manage/Index" title="Manage">Gerenciar Conta</a>
+                            <a class="dropdown-item" asp-area="Identity" asp-page="/Account/Manage/Index" title="Gerenciar Conta">Gerenciar Conta</a>
                         </li>
                         <li>
                             <a class="dropdown-item" asp-area="" asp-controller="Pessoa" asp-action="PreferenciasInteresse" title="Áreas de Interesse">Áreas de Interesse</a>
@@ -193,36 +147,123 @@
         </div>
     </header>
 
-    <div class="container conteudo">
-        <main role="main" class="pb-3">
+    @if (!isGerenciarEventoListar)
+    {
+        <div class="offcanvas offcanvas-start" tabindex="-1" id="offcanvasNavbar" aria-labelledby="offcanvasNavbarLabel">
+            <div class="offcanvas-header">
+                <h5 class="offcanvas-title" id="offcanvasNavbarLabel">Menu</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Fechar"></button>
+            </div>
+            <div class="offcanvas-body">
+                @if (User.Identity.IsAuthenticated && User.IsInRole("GESTOR"))
+                {
+                    <ul class="navbar-nav justify-content-start flex-grow-1 pe-3">
+                        <li class="nav-item">
+                            <a class="nav-link active titulo blue-normal fw-bold">Gestor do Evento</a>
+                        </li>
+                        @if (possuiEvento)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link opcao" asp-controller="Evento" asp-action="GerenciarEventoListar">Eventos</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link opcao" asp-controller="Evento" asp-action="CreateParticipante" asp-route-idEvento="@eventoId">Inscrições</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link opcao" asp-controller="ParticipacaoPessoaEvento" asp-action="Frequencia" asp-route-idEvento="@eventoId">Frequência</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link opcao" asp-controller="Evento" asp-action="CreateColaborador" asp-route-idEvento="@eventoId">Colaboradores</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link opcao" asp-controller="Evento" asp-action="GerenciarEvento" asp-route-idEvento="@eventoId">Detalhes do Evento</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link opcao" asp-controller="Subevento" asp-action="Index" asp-route-idEvento="@eventoId">SubEventos</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link opcao" asp-controller="TipoInscricao" asp-action="Index" asp-route-idEvento="@eventoId">Tipo Inscrição</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link opcao" asp-controller="Modelocracha" asp-action="Index" asp-route-idEvento="@eventoId">Modelo Crachá</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link opcao" asp-controller="Modelocracha" asp-action="EmitirCracha" asp-route-idEvento="@eventoId">Emitir Crachá</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link opcao" asp-controller="Modelocertificado" asp-action="Index" asp-route-idEvento="@eventoId">Modelo Certificado</a>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link opcao" asp-controller="Evento" asp-action="GerenciarEventoListar">Eventos</a>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    }
 
-            @if (TempData["SuccessMessage"] != null)
+    @if (isFullBleed)
+    {
+        <main role="main" class="conteudo borala-fullbleed-main">
+            @if (TempData["SuccessMessage"] != null || TempData["ErrorMessage"] != null)
             {
-                <div class="alert alert-success alert-dismissible fade show position-relative alert-dismissible-custom" role="alert">
-                    <div class="text-success m-0">
-                        @TempData["SuccessMessage"]
-                    </div>
-
-                    <button type="button" class="btn-close-custom" data-bs-dismiss="alert" aria-label="Close">
-                        &times;
-                    </button>
-                </div>
-            }
-            @if (TempData["ErrorMessage"] != null)
-            {
-                <div class="alert alert-danger alert-dismissible fade show position-relative alert-dismissible-custom" role="alert">
-                    <div class="text-danger m-0">
-                        @TempData["ErrorMessage"]
-                    </div>
-
-                    <button type="button" class="btn-close-custom" data-bs-dismiss="alert" aria-label="Close">
-                        &times;
-                    </button>
+                <div class="borala-wrap pt-3">
+                    @if (TempData["SuccessMessage"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show position-relative alert-dismissible-custom" role="alert">
+                            <div class="text-success m-0">@TempData["SuccessMessage"]</div>
+                            <button type="button" class="btn-close-custom" data-bs-dismiss="alert" aria-label="Close">&times;</button>
+                        </div>
+                    }
+                    @if (TempData["ErrorMessage"] != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show position-relative alert-dismissible-custom" role="alert">
+                            <div class="text-danger m-0">@TempData["ErrorMessage"]</div>
+                            <button type="button" class="btn-close-custom" data-bs-dismiss="alert" aria-label="Close">&times;</button>
+                        </div>
+                    }
                 </div>
             }
             @RenderBody()
         </main>
-    </div>
+    }
+    else
+    {
+        <div class="container conteudo">
+            <main role="main" class="pb-3">
+
+                @if (TempData["SuccessMessage"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible fade show position-relative alert-dismissible-custom" role="alert">
+                        <div class="text-success m-0">
+                            @TempData["SuccessMessage"]
+                        </div>
+
+                        <button type="button" class="btn-close-custom" data-bs-dismiss="alert" aria-label="Close">
+                            &times;
+                        </button>
+                    </div>
+                }
+                @if (TempData["ErrorMessage"] != null)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show position-relative alert-dismissible-custom" role="alert">
+                        <div class="text-danger m-0">
+                            @TempData["ErrorMessage"]
+                        </div>
+
+                        <button type="button" class="btn-close-custom" data-bs-dismiss="alert" aria-label="Close">
+                            &times;
+                        </button>
+                    </div>
+                }
+                @RenderBody()
+            </main>
+        </div>
+    }
 
     @if (showLocation)
     {
@@ -247,7 +288,7 @@
         </footer>
     }
 
-    <partial name="_SelecionarPerfil" model="null" />
+    <partial name="_SelecionarPerfil" model="@(TempData["SelecionarPerfil"]?.ToString() ?? "false")" />
     <!-- Scripts na ordem correta -->
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
@@ -255,6 +296,7 @@
     <script src="~/js/formHelpers.js"></script>
     <script src="~/js/time_message.js"></script>
     <script src="~/js/headerSearch.js" asp-append-version="true"></script>
+    <script src="~/js/modalSelecionarPerfil.js"></script>
     <script src="~/js/location.js" asp-append-version="true"></script>
 
     @await RenderSectionAsync("Scripts", required: false)

@@ -1,6 +1,71 @@
-﻿@{
-    ViewData["Title"] = "Privacy Policy";
+@{
+    ViewData["Title"] = "Política de Privacidade";
+    ViewData["RodapeCompleto"] = true;
 }
-<h1>@ViewData["Title"]</h1>
 
-<p>Use this page to detail your site's privacy policy.</p>
+<section class="privacy-page py-4 py-md-5">
+    <div class="borala-privacy-card">
+        <div class="privacy-head">
+            <div class="privacy-icon" aria-hidden="true">
+                <i class="bi bi-shield-check"></i>
+            </div>
+            <div>
+                <h1 class="section-h2 mb-1">Política de Privacidade</h1>
+                <p class="section-sub mb-0">Como o Boralá trata e protege seus dados pessoais em conformidade com a LGPD (Lei nº 13.709/2018).</p>
+            </div>
+        </div>
+
+        <div class="privacy-sections">
+            <article class="privacy-block">
+                <h2>1. Dados coletados e finalidade</h2>
+                <p>
+                    O portal <strong>Boralá Eventos</strong> coleta apenas os dados estritamente necessários para identificação de participantes,
+                    gestores e colaboradores, realização de inscrições em eventos e subeventos, controle de presença, emissão de crachás e
+                    validação de certificados digitais — incluindo nome completo, CPF, e-mail, telefone e cidade/estado.
+                </p>
+            </article>
+
+            <article class="privacy-block">
+                <h2>2. Preferências de localização e interesses</h2>
+                <p>
+                    Para exibir eventos relevantes na sua região, o portal pode armazenar o cookie <code>UserLocation</code> com o estado e a
+                    cidade escolhidos por você (ou detectados mediante sua permissão explícita). Você pode alterar para <em>Todo o Brasil</em>
+                    ou trocar de estado a qualquer momento pelo seletor de localização no topo da página.
+                </p>
+                <p>
+                    Usuários autenticados também podem configurar suas <strong>Áreas de Interesse</strong> para priorizar recomendações
+                    personalizadas na vitrine inicial.
+                </p>
+            </article>
+
+            <article class="privacy-block">
+                <h2>3. Compartilhamento e segurança</h2>
+                <p>
+                    Os dados de inscrição são acessíveis exclusivamente à equipe autorizada (gestores e colaboradores) vinculada ao respectivo
+                    evento, para fins de credenciamento, controle de frequência e emissão de certificados. O sistema aplica controle de acesso
+                    baseado em perfis e proteção contra requisições não autorizadas.
+                </p>
+            </article>
+
+            <article class="privacy-block">
+                <h2>4. Direitos do titular</h2>
+                <p>
+                    Você pode consultar e atualizar seus dados cadastrais a qualquer momento na área <strong>Gerenciar Conta</strong> ou
+                    ajustar suas preferências em <strong>Áreas de Interesse</strong>. Em caso de dúvidas institucionais sobre o tratamento
+                    de dados, procure a coordenação do projeto Boralá na Universidade Federal de Sergipe (UFS).
+                </p>
+            </article>
+        </div>
+
+        <div class="privacy-foot">
+            <a asp-controller="Home" asp-action="Index" asp-route-vitrine="true" class="btn-outline-pill">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                <span>Voltar para a vitrine</span>
+            </a>
+            <a asp-controller="Home" asp-action="Buscar" class="btn-primary-pill">
+                <span>Explorar eventos</span>
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </a>
+        </div>
+    </div>
+</section>

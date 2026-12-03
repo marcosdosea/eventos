@@ -49,19 +49,29 @@ const ESTADOS_BRASIL_NOMES = {
 
 function updateHeaderLocationText(locationObj) {
     const headerBtnText = document.getElementById('headerLocationText');
-    if (!headerBtnText) return;
+    let textoHeader = "Todo o Brasil";
+    let textoCurto = "Todo o Brasil";
 
     if (locationObj && locationObj.estado) {
         const uf = locationObj.estado.toUpperCase();
+        const nomeEstado = ESTADOS_BRASIL_NOMES[uf] || uf;
         if (locationObj.cidade && locationObj.cidade.trim() !== '') {
-            headerBtnText.textContent = `${locationObj.cidade.trim()} (${uf})`;
+            const cidadeLimpa = locationObj.cidade.trim();
+            textoHeader = `${cidadeLimpa} (${uf})`;
+            textoCurto = cidadeLimpa;
         } else {
-            const nomeEstado = ESTADOS_BRASIL_NOMES[uf] || uf;
-            headerBtnText.textContent = `${nomeEstado} (${uf})`;
+            textoHeader = `${nomeEstado} (${uf})`;
+            textoCurto = nomeEstado;
         }
-    } else {
-        headerBtnText.textContent = "Todo o Brasil";
     }
+
+    if (headerBtnText) {
+        headerBtnText.textContent = textoHeader;
+    }
+
+    document.querySelectorAll('[data-loc-short]').forEach(el => {
+        el.textContent = textoCurto;
+    });
 }
 
 const ESTADOS_BRASIL_MAP = {
@@ -478,9 +488,9 @@ function clearManualLocation() {
 }
 
 document.addEventListener('DOMContentLoaded', function () {
-    const searchForm = document.getElementById('headerSearchForm');
-    if (searchForm) {
-        searchForm.addEventListener('submit', function (e) {
+    const searchForms = [document.getElementById('headerSearchForm'), document.getElementById('heroSearchForm')].filter(Boolean);
+    searchForms.forEach(function (searchForm) {
+        searchForm.addEventListener('submit', function () {
             if (window.ignoreLocationCookie) {
                 return;
             }
@@ -508,7 +518,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
             }
         });
-    }
+    });
 });
 
 function clearSearchLocationFilter() {
