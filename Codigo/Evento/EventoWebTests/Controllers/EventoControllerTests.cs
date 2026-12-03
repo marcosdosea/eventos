@@ -26,6 +26,7 @@ namespace EventoWeb.Controllers.Tests
     {
         private static EventoController controller = null!;
         private static Mock<IInscricaoService> mockServiceInscricao = null!;
+        private Mock<IPessoaService> mockServicePessoa = null!;
 
         [TestInitialize]
         public void Initialize()
@@ -35,7 +36,7 @@ namespace EventoWeb.Controllers.Tests
             mockServiceInscricao = new Mock<IInscricaoService>();
             var mockServiceTipoevento = new Mock<ITipoeventoService>();
             var mockServiceAreaInteresse = new Mock<IAreaInteresseService>();
-            var mockServicePessoa = new Mock<IPessoaService>();
+            mockServicePessoa = new Mock<IPessoaService>();
             var mockServiceSubevento = new Mock<ISubeventoService>();
             var mockUserStore = new Mock<IUserStore<UsuarioIdentity>>();
             var mockUserManager = new Mock<UserManager<UsuarioIdentity>>(
@@ -148,6 +149,13 @@ namespace EventoWeb.Controllers.Tests
             var result = controller.Create();
 
             Assert.IsInstanceOfType(result, typeof(ViewResult));
+            var viewResult = (ViewResult)result;
+            var model = viewResult.ViewData.Model as EventoModel;
+            Assert.IsNotNull(model);
+            Assert.AreEqual("C", model.Status);
+            Assert.IsNotNull(model.Estados);
+            Assert.IsNotNull(model.TiposEventos);
+            Assert.IsNotNull(model.AreaInteresse);
         }
 
         [TestMethod()]
@@ -159,6 +167,7 @@ namespace EventoWeb.Controllers.Tests
             RedirectToActionResult redirectToActionResult = (RedirectToActionResult)result;
             Assert.IsNull(redirectToActionResult.ControllerName);
             Assert.AreEqual("Index", redirectToActionResult.ActionName);
+            Assert.IsNotNull(controller.TempData["SuccessMessage"]);
         }
 
         [TestMethod()]
@@ -172,6 +181,31 @@ namespace EventoWeb.Controllers.Tests
             Assert.IsInstanceOfType(result, typeof(ViewResult));
             ViewResult viewResult = (ViewResult)result;
             Assert.IsInstanceOfType(viewResult.ViewData.Model, typeof(EventoModel));
+            var model = (EventoModel)viewResult.ViewData.Model;
+            Assert.IsNotNull(model.Estados);
+            Assert.IsNotNull(model.TiposEventos);
+            Assert.IsNotNull(model.AreaInteresse);
+        }
+
+        [TestMethod()]
+        public void CreateTest_Post_AcaoAssociarGestor_RedirecionaParaCreateGestor()
+        {
+            var mockService = new Mock<IEventoService>();
+            mockService.Setup(s => s.Create(It.IsAny<Evento>(), It.IsAny<List<uint>>())).Returns(42);
+            var ctl = CriarControllerComEventoService(mockService.Object);
+            ctl.ControllerContext.HttpContext.Request.Form = new FormCollection(
+                new Dictionary<string, Microsoft.Extensions.Primitives.StringValues>
+                {
+                    { "acao", "associarGestor" }
+                });
+
+            var result = ctl.Create(GetNewEvento());
+
+            Assert.IsInstanceOfType(result, typeof(RedirectToActionResult));
+            var redirect = (RedirectToActionResult)result;
+            Assert.AreEqual("CreateGestor", redirect.ActionName);
+            Assert.AreEqual((uint)42, redirect.RouteValues?["idEvento"]);
+            Assert.IsNotNull(ctl.TempData["SuccessMessage"]);
         }
 
 
@@ -222,6 +256,60 @@ namespace EventoWeb.Controllers.Tests
             RedirectToActionResult redirectToActionResult = (RedirectToActionResult)result;
             Assert.IsNull(redirectToActionResult.ControllerName);
             Assert.AreEqual("Index", redirectToActionResult.ActionName);
+        }
+
+        [TestMethod()]
+        public void EditTest_Post_EventoInexistente_RetornaNotFound()
+        {
+            var mockService = new Mock<IEventoService>();
+            mockService.Setup(s => s.Get(999)).Returns((Evento)null!);
+            var ctl = CriarControllerComEventoService(mockService.Object);
+
+            var result = ctl.Edit(999, GetTargetEventoModelEdit());
+
+            Assert.IsInstanceOfType(result, typeof(NotFoundResult));
+        }
+
+        [TestMethod()]
+        public void EditTest_Post_PreservaAreasInteresseExistentesQuandoNaoInformadas()
+        {
+            var mockService = new Mock<IEventoService>();
+            mockService.Setup(s => s.Get(1)).Returns(GetTargetEvento());
+            mockService.Setup(s => s.GetAreasInteresseByEventoId(1))
+                .Returns(new List<Areainteresse> { new Areainteresse { Id = 7, Nome = "Tecnologia" } });
+            List<uint>? areasEnviadas = null;
+            mockService.Setup(s => s.Edit(It.IsAny<Evento>(), It.IsAny<List<uint>>()))
+                .Callback<Evento, List<uint>>((_, areas) => areasEnviadas = areas)
+                .Returns(true);
+            var ctl = CriarControllerComEventoService(mockService.Object);
+
+            var result = ctl.Edit(1, GetTargetEventoModelEdit());
+
+            Assert.IsInstanceOfType(result, typeof(RedirectToActionResult));
+            Assert.IsNotNull(areasEnviadas);
+            CollectionAssert.AreEqual(new List<uint> { 7 }, areasEnviadas);
+        }
+
+        [TestMethod()]
+        public void EditTest_Post_AcaoAssociarGestor_RedirecionaParaCreateGestor()
+        {
+            var mockService = new Mock<IEventoService>();
+            mockService.Setup(s => s.Get(1)).Returns(GetTargetEvento());
+            mockService.Setup(s => s.GetAreasInteresseByEventoId(1)).Returns(new List<Areainteresse>());
+            mockService.Setup(s => s.Edit(It.IsAny<Evento>(), It.IsAny<List<uint>>())).Returns(true);
+            var ctl = CriarControllerComEventoService(mockService.Object);
+            ctl.ControllerContext.HttpContext.Request.Form = new FormCollection(
+                new Dictionary<string, Microsoft.Extensions.Primitives.StringValues>
+                {
+                    { "acao", "associarGestor" }
+                });
+
+            var result = ctl.Edit(1, GetTargetEventoModelEdit());
+
+            Assert.IsInstanceOfType(result, typeof(RedirectToActionResult));
+            var redirect = (RedirectToActionResult)result;
+            Assert.AreEqual("CreateGestor", redirect.ActionName);
+            Assert.AreEqual((uint)1, redirect.RouteValues?["idEvento"]);
         }
 
         [TestMethod()]
@@ -281,17 +369,38 @@ namespace EventoWeb.Controllers.Tests
 
             Assert.IsInstanceOfType(result, typeof(ViewResult));
             ViewResult viewResult = (ViewResult)result;
-            Assert.IsInstanceOfType(viewResult.ViewData.Model, typeof(GestaoPapelModel));
+            Assert.IsInstanceOfType(viewResult.ViewData.Model, typeof(GestoresEventoModel));
         }
 
         [TestMethod()]
         public async Task Gestor_Post_Valid()
         {
-            var result = await controller.CreateGestor(GetNewGestaoPapel());
+            var result = await controller.CreateGestor(new GestoresEventoModel
+            {
+                IdEvento = 1,
+                Pessoa = new GestorEventoForm { Cpf = "040.268.930-57", Nome = "João Vitor Sodré", Email = "email@gmail.com" }
+            });
 
             Assert.IsInstanceOfType(result, typeof(RedirectToActionResult));
             RedirectToActionResult redirectToActionResult = (RedirectToActionResult)result;
             Assert.AreEqual("CreateGestor", redirectToActionResult.ActionName);
+            Assert.AreEqual((uint)1, redirectToActionResult.RouteValues!["idEvento"]);
+            mockServicePessoa.Verify(service => service.GetByCpf("04026893057"), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task Gestor_Post_Invalido_RecarregaEventoEGestores()
+        {
+            controller.ModelState.AddModelError("Pessoa.Cpf", "CPF inválido.");
+
+            var result = await controller.CreateGestor(new GestoresEventoModel { IdEvento = 1 });
+
+            Assert.IsInstanceOfType(result, typeof(ViewResult));
+            var model = (GestoresEventoModel)((ViewResult)result).Model!;
+            Assert.AreEqual((uint)1, model.IdEvento);
+            Assert.AreEqual("Evento Teste", model.Evento.Nome);
+            Assert.AreEqual(GetTestInscricoes().Count(), model.Gestores.Count);
+            mockServicePessoa.Verify(service => service.GetByCpf(It.IsAny<string>()), Times.Never);
         }
 
         [TestMethod()]
@@ -428,6 +537,20 @@ namespace EventoWeb.Controllers.Tests
             Assert.AreEqual("GerenciarEvento", redirectToActionResult.ActionName);
         }
 
+        [TestMethod]
+        public async Task DeletePessoaPapel_Post_Gestor_DefineMensagemDeSucessoERedirecionaParaCreateGestor()
+        {
+            mockServicePessoa.Setup(s => s.IsAdmAsync(It.IsAny<Pessoa>())).ReturnsAsync(true);
+
+            var result = await controller.DeletePessoaPapel(1, 1, 2);
+
+            Assert.IsInstanceOfType(result, typeof(RedirectToActionResult));
+            var redirectToActionResult = (RedirectToActionResult)result;
+            Assert.AreEqual("CreateGestor", redirectToActionResult.ActionName);
+            Assert.AreEqual((uint)1, redirectToActionResult.RouteValues!["idEvento"]);
+            Assert.AreEqual("Gestor removido do evento.", controller.TempData["SuccessMessage"]);
+        }
+
         [TestMethod()]
         public void GerenciarEvento_IdEventoZero_RedirecionaParaGerenciarEventoListar()
         {
@@ -453,13 +576,15 @@ namespace EventoWeb.Controllers.Tests
         }
 
         [TestMethod()]
+        [DataRow("Create", new Type[] { typeof(EventoModel) }, "ADMINISTRADOR")]
         [DataRow("Edit", new Type[] { typeof(uint), typeof(EventoModel) }, "ADMINISTRADOR")]
         [DataRow("Delete", new Type[] { typeof(uint), typeof(EventoModel) }, "ADMINISTRADOR")]
-        [DataRow("CreateGestor", new Type[] { typeof(GestaoPapelModel) }, "ADMINISTRADOR")]
+        [DataRow("CreateGestor", new Type[] { typeof(GestoresEventoModel) }, "ADMINISTRADOR")]
         [DataRow("CreateColaborador", new Type[] { typeof(GestaoPapelModel) }, "GESTOR")]
         [DataRow("CreateParticipante", new Type[] { typeof(GestaoPapelModel) }, "GESTOR,COLABORADOR")]
         [DataRow("EditParticipante", new Type[] { typeof(GestaoPapelModel) }, "GESTOR,COLABORADOR")]
         [DataRow("DeletePessoaPapel", new Type[] { typeof(uint), typeof(uint), typeof(uint) }, "ADMINISTRADOR,GESTOR,COLABORADOR")]
+        [DataRow("GestorEditarEvento", new Type[] { typeof(uint), typeof(EventoModel) }, "GESTOR")]
         public void Post_ExigeCargoCorreto(string nomeAcao, Type[] tiposParametros, string cargosEsperados)
         {
             var metodo = typeof(EventoController).GetMethod(nomeAcao, tiposParametros);
@@ -597,6 +722,41 @@ namespace EventoWeb.Controllers.Tests
         // ============================================
         // MÉTODOS AUXILIARES
         // ============================================
+
+        private static EventoController CriarControllerComEventoService(IEventoService eventoService)
+        {
+            var mockUserStore = new Mock<IUserStore<UsuarioIdentity>>();
+            var mockUserManager = new Mock<UserManager<UsuarioIdentity>>(
+                mockUserStore.Object, null, null, null, null, null, null, null, null);
+            IMapper mapper = new MapperConfiguration(cfg =>
+            {
+                cfg.AddProfile(new EventoProfile());
+                cfg.AddProfile(new PessoaProfile());
+            }).CreateMapper();
+
+            var ctl = new EventoController(
+                mockUserManager.Object,
+                eventoService,
+                mapper,
+                Mock.Of<IEstadosbrasilService>(),
+                Mock.Of<IInscricaoService>(),
+                Mock.Of<ITipoeventoService>(),
+                Mock.Of<IAreaInteresseService>(),
+                Mock.Of<IPessoaService>(),
+                Mock.Of<ISubeventoService>());
+
+            var claims = new List<Claim>
+            {
+                new Claim(ClaimTypes.Name, "usuario@teste.com"),
+                new Claim(ClaimTypes.Role, "ADMINISTRADOR")
+            };
+            ctl.ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(claims, "TestAuthType")) }
+            };
+            ctl.TempData = new TempDataDictionary(ctl.ControllerContext.HttpContext, Mock.Of<ITempDataProvider>());
+            return ctl;
+        }
 
         [TestMethod()]
         public void Index_ComEventoDataInicioNula_NaoLancaExcecao()

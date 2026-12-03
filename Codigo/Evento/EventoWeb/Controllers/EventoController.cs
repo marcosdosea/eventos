@@ -81,13 +81,11 @@ namespace EventoWeb.Controllers
         [Route("Create")]
         public ActionResult Create()
         {
-            var estados = _estadosbrasilService.GetAll().OrderBy(e => e.Nome);
-            var tiposEventos = _tipoEventoService.GetAll().OrderBy(t => t.Nome);
-            var areaInteresse = _areaInteresseService.GetAll().OrderBy(a => a.Nome);
-            var viewModel = new EventoModel();
-            viewModel.Estados = new SelectList(estados, "Estado", "Nome");
-            viewModel.TiposEventos = new SelectList(tiposEventos, "Id", "Nome");
-            viewModel.AreaInteresse = new SelectList(areaInteresse, "Id", "Nome");
+            var viewModel = new EventoModel
+            {
+                Status = "C"
+            };
+            CarregarDadosEventos(viewModel);
 
             return View(viewModel);
         }
@@ -114,25 +112,48 @@ namespace EventoWeb.Controllers
                         }
                         else
                         {
-                            ModelState.AddModelError("Foto", "O arquivo é muito grande. Deve ser menor que 64 KB.");
+                            ModelState.AddModelError(nameof(EventoModel.ImagemPortal), "O arquivo é muito grande. Deve ser menor que 64 KB.");
+                            CarregarDadosEventos(eventoModel);
                             return View(eventoModel);
                         }
                     }
                 }
                 var evento = _mapper.Map<Evento>(eventoModel);
-                
+                if (fotoSource != null)
+                {
+                    evento.ImagemPortal = fotoSource;
+                }
+
                 var idsAreaInteresse = new List<uint>();
-                if (eventoModel.IdAreaInteresses != null && eventoModel.IdAreaInteresses.Any()) {
+                if (eventoModel.IdAreaInteresses != null && eventoModel.IdAreaInteresses.Any())
+                {
                     idsAreaInteresse.AddRange(eventoModel.IdAreaInteresses);
-                } else if (eventoModel.IdAreaInteresse > 0) {
+                }
+                else if (eventoModel.IdAreaInteresse > 0)
+                {
                     idsAreaInteresse.Add(eventoModel.IdAreaInteresse);
                 }
 
-                _eventoService.Create(evento, idsAreaInteresse);
-                evento.ImagemPortal = fotoSource;
+                var idEventoCriado = _eventoService.Create(evento, idsAreaInteresse);
+                if (idEventoCriado == 0 && evento.Id > 0)
+                {
+                    idEventoCriado = evento.Id;
+                }
+
+                TempData["SuccessMessage"] = $"Evento \"{evento.Nome}\" cadastrado com sucesso!";
+
+                var acao = HttpContext?.Request?.HasFormContentType == true
+                    ? Request.Form["acao"].ToString()
+                    : null;
+                if (string.Equals(acao, "associarGestor", StringComparison.OrdinalIgnoreCase) && idEventoCriado > 0)
+                {
+                    return RedirectToAction(nameof(CreateGestor), new { idEvento = idEventoCriado });
+                }
+
                 return RedirectToAction(nameof(Index));
             }
 
+            CarregarDadosEventos(eventoModel);
             return View(eventoModel);
         }
 
@@ -148,13 +169,8 @@ namespace EventoWeb.Controllers
                 return NotFound();
             }
 
-            var estados = _estadosbrasilService.GetAll().OrderBy(e => e.Nome);
-            var tiposEventos = _tipoEventoService.GetAll().OrderBy(t => t.Nome);
-            var areaInteresse = _areaInteresseService.GetAll().OrderBy(a => a.Nome);
             var viewModel = _mapper.Map<EventoModel>(evento);
-            viewModel.Estados = new SelectList(estados, "Estado", "Nome", viewModel.Estado);
-            viewModel.TiposEventos = new SelectList(tiposEventos, "Id", "Nome", viewModel.Id);
-            viewModel.AreaInteresse = new SelectList(areaInteresse, "Id", "Nome", viewModel.Id);
+            CarregarDadosEventos(viewModel);
 
             return View(viewModel);
         }
@@ -166,17 +182,24 @@ namespace EventoWeb.Controllers
         [ValidateAntiForgeryToken]
         public ActionResult Edit(uint id, EventoModel viewModel)
         {
-
             if (ModelState.IsValid)
             {
                 var eventoExistente = _eventoService.Get(id);
+                if (eventoExistente == null)
+                {
+                    return NotFound();
+                }
+
                 eventoExistente.Nome = viewModel.Nome;
                 eventoExistente.IdTipoEvento = viewModel.IdTipoEvento;
                 eventoExistente.Estado = viewModel.Estado;
                 eventoExistente.Status = viewModel.Status;
 
-
-                var idsAreaInteresse = new List<uint> { viewModel.IdAreaInteresse };
+                var idsAreaInteresse = (viewModel.IdAreaInteresses != null && viewModel.IdAreaInteresses.Any())
+                    ? viewModel.IdAreaInteresses
+                    : (viewModel.IdAreaInteresse > 0
+                        ? new List<uint> { viewModel.IdAreaInteresse }
+                        : _eventoService.GetAreasInteresseByEventoId(id).Select(a => a.Id).ToList());
 
                 if (_eventoService.Edit(eventoExistente, idsAreaInteresse))
                 {
@@ -189,9 +212,18 @@ namespace EventoWeb.Controllers
 
                 _eventoService.AtualizarVagasDisponiveis(eventoExistente.Id);
 
+                var acao = HttpContext?.Request?.HasFormContentType == true
+                    ? Request.Form["acao"].ToString()
+                    : null;
+                if (string.Equals(acao, "associarGestor", StringComparison.OrdinalIgnoreCase))
+                {
+                    return RedirectToAction(nameof(CreateGestor), new { idEvento = eventoExistente.Id });
+                }
+
                 return RedirectToAction(nameof(Index));
             }
 
+            viewModel.Id = id;
             CarregarDadosEventos(viewModel);
             return View(viewModel);
         }
@@ -262,78 +294,81 @@ namespace EventoWeb.Controllers
         [Route("CreateGestor")]
         public ActionResult CreateGestor(uint idEvento)
         {
-            var gestorModel = new GestaoPapelModel
-            {
-                Evento = _eventoService.GetEventoSimpleDto(idEvento),
-                Inscricoes = _inscricaoService.GetByEventoAndPapel(idEvento, 2)
-            };
-            return View(gestorModel);
+            return ExibirGestores(new GestoresEventoModel { IdEvento = idEvento });
         }
-
 
         [Authorize(Roles = "ADMINISTRADOR")]
         [HttpPost]
         [Route("CreateGestor")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> CreateGestor(GestaoPapelModel gestaoPapelModel)
+        public async Task<IActionResult> CreateGestor(GestoresEventoModel model)
         {
-            if (ModelState.IsValid)
+            var idEvento = model.IdEvento;
+            model.Evento = _eventoService.GetEventoSimpleDto(idEvento);
+            if (model.Evento == null)
+                return NotFound();
+
+            if (!ModelState.IsValid)
+                return ExibirGestores(model);
+
+            var cpf = Util.Methods.RemoveNaoNumericos(model.Pessoa.Cpf);
+            var pessoaExistente = _pessoaService.GetByCpf(cpf);
+            if (pessoaExistente == null)
             {
-                var pessoaExistente = _pessoaService.GetByCpf(gestaoPapelModel.Pessoa.Cpf);
-                var idEvento = gestaoPapelModel.Evento.Id;
-
-                if (pessoaExistente is null)
-                {
-                    ModelState.AddModelError("Pessoa.Cpf", "CPF não encontrado no sistema.");
-                    gestaoPapelModel.Evento = _eventoService.GetEventoSimpleDto(idEvento);
-                    gestaoPapelModel.Inscricoes = _inscricaoService.GetByEventoAndPapel(idEvento, 2);
-                    return View(gestaoPapelModel);
-                }
-
-                var nomeDigitado = gestaoPapelModel.Pessoa.Nome?.Trim() ?? "";
-                var nomeComparacao = pessoaExistente.Nome?.Trim() ?? "";
-                var primeiroEspaco = nomeComparacao.IndexOf(' ');
-                var nomeCurto = primeiroEspaco > 0
-                    ? nomeComparacao.Substring(0, primeiroEspaco)
-                    : nomeComparacao.Substring(0, Math.Min(20, nomeComparacao.Length));
-                var nomeCracha = string.IsNullOrWhiteSpace(pessoaExistente.NomeCracha)
-                    ? nomeComparacao
-                    : pessoaExistente.NomeCracha;
-                nomeCracha = nomeCracha[..Math.Min(20, nomeCracha.Length)].Trim();
-                if (!nomeDigitado.Equals(nomeCracha, StringComparison.OrdinalIgnoreCase) &&
-                    !nomeDigitado.StartsWith(nomeCurto, StringComparison.OrdinalIgnoreCase))
-                    ModelState.AddModelError("Pessoa.Nome", "Nome não confere com o cadastro do CPF informado.");
-
-                if (!pessoaExistente.Email.Equals(gestaoPapelModel.Pessoa.Email, StringComparison.OrdinalIgnoreCase))
-                    ModelState.AddModelError("Pessoa.Email", "E-mail não confere com o cadastro do CPF informado.");
-
-                if (!ModelState.IsValid)
-                {
-                    gestaoPapelModel.Evento = _eventoService.GetEventoSimpleDto(idEvento);
-                    gestaoPapelModel.Inscricoes = _inscricaoService.GetByEventoAndPapel(idEvento, 2);
-                    return View(gestaoPapelModel);
-                }
-
-                var papel = _inscricaoService.GetPapelPessoaByEvento(pessoaExistente.Id, idEvento);
-
-                if (papel is 2 or 3 or 4)
-                {
-                    ModelState.AddModelError(string.Empty, MensagemPapelJaVinculado(papel));
-                    gestaoPapelModel.Evento = _eventoService.GetEventoSimpleDto(idEvento);
-                    gestaoPapelModel.Inscricoes = _inscricaoService.GetByEventoAndPapel(idEvento, 2);
-                    return View(gestaoPapelModel);
-                }
-
-                await _pessoaService.CreatePessoaIdentityComPapelAsync(pessoaExistente, idEvento, 2);
-                _eventoService.AtualizarVagasDisponiveis(idEvento);
-
-                return RedirectToAction("CreateGestor", new { idEvento });
+                ModelState.AddModelError("Pessoa.Cpf", "CPF não encontrado no sistema.");
+                return ExibirGestores(model);
             }
 
-            gestaoPapelModel.Evento = _eventoService.GetEventoSimpleDto(gestaoPapelModel.Evento.Id);
-            gestaoPapelModel.Inscricoes = _inscricaoService.GetByEventoAndPapel(gestaoPapelModel.Evento.Id, 2);
-            return View(gestaoPapelModel);
+            var nomeDigitado = model.Pessoa.Nome.Trim();
+            var nomeCadastro = pessoaExistente.Nome?.Trim() ?? "";
+            var primeiroEspaco = nomeCadastro.IndexOf(' ');
+            var nomeCurto = primeiroEspaco > 0
+                ? nomeCadastro[..primeiroEspaco]
+                : nomeCadastro[..Math.Min(20, nomeCadastro.Length)];
+            var nomeCracha = string.IsNullOrWhiteSpace(pessoaExistente.NomeCracha)
+                ? nomeCadastro
+                : pessoaExistente.NomeCracha;
+            nomeCracha = nomeCracha[..Math.Min(20, nomeCracha.Length)].Trim();
+            if (!nomeDigitado.Equals(nomeCracha, StringComparison.OrdinalIgnoreCase) &&
+                !nomeDigitado.StartsWith(nomeCurto, StringComparison.OrdinalIgnoreCase))
+                ModelState.AddModelError("Pessoa.Nome", "Nome não confere com o cadastro do CPF informado.");
+
+            if (!string.Equals(pessoaExistente.Email, model.Pessoa.Email, StringComparison.OrdinalIgnoreCase))
+                ModelState.AddModelError("Pessoa.Email", "E-mail não confere com o cadastro do CPF informado.");
+
+            if (!ModelState.IsValid)
+                return ExibirGestores(model);
+
+            var papel = _inscricaoService.GetPapelPessoaByEvento(pessoaExistente.Id, idEvento);
+            if (papel is 2 or 3 or 4)
+            {
+                ModelState.AddModelError(string.Empty, MensagemPapelJaVinculado(papel));
+                return ExibirGestores(model);
+            }
+
+            if (!await _pessoaService.CreatePessoaIdentityComPapelAsync(pessoaExistente, idEvento, 2))
+            {
+                ModelState.AddModelError(string.Empty, "Não foi possível vincular o gestor ao evento.");
+                return ExibirGestores(model);
+            }
+
+            _eventoService.AtualizarVagasDisponiveis(idEvento);
+            TempData["SuccessMessage"] = "Gestor vinculado ao evento.";
+            return RedirectToAction(nameof(CreateGestor), new { idEvento });
         }
+
+        private ActionResult ExibirGestores(GestoresEventoModel model)
+        {
+            model.Evento ??= _eventoService.GetEventoSimpleDto(model.IdEvento);
+            if (model.Evento == null)
+                return NotFound();
+
+            model.Gestores = _inscricaoService.GetByEventoAndPapel(model.IdEvento, 2)
+                .OrderBy(inscricao => inscricao.IdPessoaNavigation?.Nome)
+                .ToList();
+            return View(nameof(CreateGestor), model);
+        }
+
 
         [Authorize(Roles = "GESTOR")]
 
@@ -844,6 +879,7 @@ namespace EventoWeb.Controllers
             switch (idPapel)
             {
                 case 2:
+                    TempData["SuccessMessage"] = "Gestor removido do evento.";
                     return RedirectToAction("CreateGestor", new { idEvento });
                 case 3:
                     return RedirectToAction("CreateColaborador", new { idEvento });
@@ -1098,7 +1134,8 @@ namespace EventoWeb.Controllers
                         }
                         else
                         {
-                            ModelState.AddModelError("Foto", "O arquivo é muito grande. Deve ser menor que 64 KB.");
+                            ModelState.AddModelError(nameof(EventoModel.ImagemPortal), "O arquivo é muito grande. Deve ser menor que 64 KB.");
+                            viewModel.Id = id;
                             CarregarDadosEventos(viewModel);
                             return View(viewModel);
                         }
@@ -1131,6 +1168,7 @@ namespace EventoWeb.Controllers
                 return RedirectToAction("GerenciarEvento", new { idEvento = id });
             }
 
+            viewModel.Id = id;
             CarregarDadosEventos(viewModel);
             return View(viewModel);
         }
@@ -1144,6 +1182,15 @@ namespace EventoWeb.Controllers
             viewModel.Estados = new SelectList(estados, "Estado", "Nome", viewModel.Estado);
             viewModel.TiposEventos = new SelectList(tiposEventos, "Id", "Nome", viewModel.IdTipoEvento);
             viewModel.AreaInteresse = new SelectList(areaInteresse, "Id", "Nome", viewModel.IdAreaInteresses);
+
+            if (string.IsNullOrEmpty(viewModel.ImagemPortalBase64) && viewModel.Id > 0)
+            {
+                var eventoExistente = _eventoService.Get(viewModel.Id);
+                if (eventoExistente?.ImagemPortal != null && eventoExistente.ImagemPortal.Length > 0)
+                {
+                    viewModel.ImagemPortalBase64 = Convert.ToBase64String(eventoExistente.ImagemPortal);
+                }
+            }
         }
     }
 }
