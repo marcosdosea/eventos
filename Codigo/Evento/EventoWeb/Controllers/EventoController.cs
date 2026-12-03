@@ -25,10 +25,11 @@ namespace EventoWeb.Controllers
         private readonly IAreaInteresseService _areaInteresseService;
         private readonly ISubeventoService _subeventoService;
         private readonly ITipoInscricaoService? _tipoInscricaoService;
+        private readonly IWebHostEnvironment? _webHostEnvironment;
         private readonly IMapper _mapper;
         private readonly UserManager<UsuarioIdentity> _userManager;
 
-        public EventoController(UserManager<UsuarioIdentity> userManager, IEventoService eventoService, IMapper mapper, IEstadosbrasilService estadosbrasilService, IInscricaoService inscricaoService, ITipoeventoService tipoeventoService, IAreaInteresseService areaInteresseService, IPessoaService pessoaService, ISubeventoService subeventoService, ITipoInscricaoService? tipoInscricaoService = null)
+        public EventoController(UserManager<UsuarioIdentity> userManager, IEventoService eventoService, IMapper mapper, IEstadosbrasilService estadosbrasilService, IInscricaoService inscricaoService, ITipoeventoService tipoeventoService, IAreaInteresseService areaInteresseService, IPessoaService pessoaService, ISubeventoService subeventoService, ITipoInscricaoService? tipoInscricaoService = null, IWebHostEnvironment? webHostEnvironment = null)
         {
             _userManager = userManager;
             _tipoEventoService = tipoeventoService;
@@ -40,6 +41,7 @@ namespace EventoWeb.Controllers
             _pessoaService = pessoaService;
             _subeventoService = subeventoService;
             _tipoInscricaoService = tipoInscricaoService;
+            _webHostEnvironment = webHostEnvironment;
         }
 
 
@@ -1171,6 +1173,110 @@ namespace EventoWeb.Controllers
             viewModel.Id = id;
             CarregarDadosEventos(viewModel);
             return View(viewModel);
+        }
+
+        private const string CapaFallbackSvg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 480 270\"><defs><linearGradient id=\"bg\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#18209E\"/><stop offset=\"55%\" stop-color=\"#232ED0\"/><stop offset=\"100%\" stop-color=\"#3743E6\"/></linearGradient></defs><rect width=\"480\" height=\"270\" fill=\"url(#bg)\"/><circle cx=\"420\" cy=\"36\" r=\"114\" fill=\"#F3D058\" opacity=\"0.2\"/><circle cx=\"48\" cy=\"252\" r=\"102\" fill=\"#FFFFFF\" opacity=\"0.16\"/><path d=\"M0 210 Q 168 144 312 210 T 480 168\" fill=\"none\" stroke=\"#F3D058\" stroke-width=\"3.5\" opacity=\"0.35\"/><rect x=\"152\" y=\"96\" width=\"176\" height=\"60\" rx=\"18\" fill=\"#FFFFFF\" opacity=\"0.96\"/><text x=\"240\" y=\"136\" text-anchor=\"middle\" font-family=\"'Plus Jakarta Sans','Segoe UI',sans-serif\" font-size=\"28\" font-weight=\"800\" fill=\"#232ED0\">Boralá</text><text x=\"240\" y=\"184\" text-anchor=\"middle\" font-family=\"'Inter','Segoe UI',sans-serif\" font-size=\"13\" font-weight=\"600\" fill=\"#E0E7FF\">Portal de Eventos</text></svg>";
+
+        [AllowAnonymous]
+        [HttpGet("Capa/{id}")]
+        [ResponseCache(Duration = 3600, Location = ResponseCacheLocation.Any)]
+        public IActionResult Capa(uint id)
+        {
+            var imagem = _eventoService.GetImagemPortal(id);
+            var contentType = imagem != null && imagem.Length > 0
+                ? DetectarContentTypeImagem(imagem)
+                : null;
+
+            if (imagem != null && contentType != null)
+            {
+                return File(imagem, contentType);
+            }
+
+            if (!string.IsNullOrEmpty(_webHostEnvironment?.WebRootPath))
+            {
+                var evento = _eventoService.Get(id);
+                var nomeTipo = evento?.IdTipoEvento != null
+                    ? _tipoEventoService.GetNomeById(evento.IdTipoEvento)
+                    : null;
+                var arquivo = ResolverArquivoCapaPadrao(id, evento?.Nome, evento?.Descricao, nomeTipo, evento?.IdTipoEvento);
+                var caminho = Path.Combine(_webHostEnvironment.WebRootPath, "Imagens_Eventos", "capas", arquivo);
+                if (System.IO.File.Exists(caminho))
+                {
+                    return PhysicalFile(caminho, "image/jpeg");
+                }
+            }
+
+            return Content(CapaFallbackSvg, "image/svg+xml; charset=utf-8");
+        }
+
+        [NonAction]
+        public static string ResolverArquivoCapaPadrao(uint id, string? nomeEvento, string? descricao, string? nomeTipo, uint? idTipoEvento)
+        {
+            var texto = $"{nomeEvento} {descricao}".ToLowerInvariant();
+            var tipo = (nomeTipo ?? string.Empty).ToLowerInvariant();
+
+            if (ContemAlgum(texto, "stand-up", "standup", "comédia", "comedia", "humor"))
+                return "evt-standup.jpg";
+            if (ContemAlgum(texto, "teatro", "peça", "peca", "cênic", "cenic", "espetáculo", "espetaculo"))
+                return "evt-teatro.jpg";
+            if (ContemAlgum(texto, "coral", "sinfônic", "sinfonic", "orquestra", "religios"))
+                return "evt-coral.jpg";
+            if (ContemAlgum(texto, "show", "música", "musica", "jazz", "rock", "banda", "som da orla", "festival musical"))
+                return "evt-show-jazz.jpg";
+            if (ContemAlgum(texto, "cultural", "folclór", "folclor", "patrimônio", "patrimonio", "literatura", "arte", "bordado", "feira", "agrícol", "agricol", "agronegócio", "agronegocio", "milho"))
+                return "evt-cultural.jpg";
+            if (ContemAlgum(texto, "saúde", "saude", "enfermagem", "odontologia", "medicina", "veterinária", "veterinaria", "clínic", "clinic", "hospitalar"))
+                return "evt-simposio.jpg";
+            if (ContemAlgum(texto, "oficina", "design", "ux", "acessibilidade", "empreendedor", "prátic", "pratic", "educação", "educacao"))
+                return "evt-oficina.jpg";
+            if (ContemAlgum(texto, "tecnologia", "inovação", "inovacao", "inteligência artificial", "computação", "computacao", "software", "direito digital", "lgpd", "energias", "industrial", "logístico", "logistico", "meio ambiente", "sustentabilidade"))
+                return id % 2 == 0 ? "evt-forum-ux.jpg" : "hero-congresso.jpg";
+
+            bool par = id % 2 == 0;
+            if (tipo.Contains("show") || idTipoEvento == 6)
+                return par ? "evt-show-jazz.jpg" : "evt-cultural.jpg";
+            if (tipo.Contains("workshop") || idTipoEvento == 5)
+                return par ? "evt-workshop.jpg" : "evt-oficina.jpg";
+            if (tipo.Contains("congresso") || idTipoEvento == 4)
+                return par ? "hero-congresso.jpg" : "evt-forum-ux.jpg";
+            if (tipo.Contains("simp") || idTipoEvento == 3)
+                return par ? "evt-simposio.jpg" : "evt-forum-ux.jpg";
+            if (tipo.Contains("mini") || tipo.Contains("curso") || idTipoEvento == 2)
+                return par ? "evt-oficina.jpg" : "evt-workshop.jpg";
+            if (tipo.Contains("palestra") || idTipoEvento == 1)
+                return par ? "evt-forum-ux.jpg" : "hero-congresso.jpg";
+
+            return par ? "hero-congresso.jpg" : "evt-simposio.jpg";
+        }
+
+        private static bool ContemAlgum(string texto, params string[] termos)
+        {
+            foreach (var termo in termos)
+            {
+                if (texto.Contains(termo, StringComparison.Ordinal))
+                    return true;
+            }
+            return false;
+        }
+
+        private static string? DetectarContentTypeImagem(byte[] dados)
+        {
+            if (dados.Length >= 3 && dados[0] == 0xFF && dados[1] == 0xD8 && dados[2] == 0xFF)
+                return "image/jpeg";
+            if (dados.Length >= 8 && dados[0] == 0x89 && dados[1] == 0x50 && dados[2] == 0x4E && dados[3] == 0x47
+                && dados[4] == 0x0D && dados[5] == 0x0A && dados[6] == 0x1A && dados[7] == 0x0A)
+                return "image/png";
+            if (dados.Length >= 6 && dados[0] == 0x47 && dados[1] == 0x49 && dados[2] == 0x46 && dados[3] == 0x38)
+                return "image/gif";
+            if (dados.Length >= 12 && dados[0] == 0x52 && dados[1] == 0x49 && dados[2] == 0x46 && dados[3] == 0x46
+                && dados[8] == 0x57 && dados[9] == 0x45 && dados[10] == 0x42 && dados[11] == 0x50)
+                return "image/webp";
+            if (dados.Length >= 2 && dados[0] == 0x42 && dados[1] == 0x4D)
+                return "image/bmp";
+            if (dados.Length >= 4 && ((dados[0] == 0x49 && dados[1] == 0x49 && dados[2] == 0x2A && dados[3] == 0x00)
+                || (dados[0] == 0x4D && dados[1] == 0x4D && dados[2] == 0x00 && dados[3] == 0x2A)))
+                return "image/tiff";
+            return null;
         }
 
         private void CarregarDadosEventos(EventoModel viewModel)

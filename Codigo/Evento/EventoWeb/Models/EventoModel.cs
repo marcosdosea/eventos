@@ -147,6 +147,12 @@ namespace EventoWeb.Models
         [BindNever]
         public string? ImagemPortalBase64 { get; set; }
 
+        [BindNever]
+        public bool PossuiImagemPortal { get; set; }
+
+        [BindNever]
+        public bool PossuiSubeventos { get; set; }
+
         [ValidateNever] //remover as validações para os metodos post
         public SelectList Estados { get; set; }
 

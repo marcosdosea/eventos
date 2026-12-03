@@ -329,17 +329,12 @@ namespace Service
             return _context.Eventos.AsNoTracking();
         }
 
-        /// <summary>
-        /// Retorna os eventos ativos e vigentes para a vitrine da Home.
-        /// Aplica filtros: Status == "A", inscrições abertas ou em breve, e filtro opcional por estado (UF).
-        /// Eventos expirados (com DataFim < DateTime.Now ou DataFimInscricao < DateTime.Now) são excluídos.
-        /// </summary>
-        /// <param name="uf">Sigla da Unidade Federativa (UF) ou null/vazio para Todo o Brasil</param>
-        /// <returns>Lista de eventos vigentes</returns>
         public IEnumerable<Evento> GetEventosVitrine(string? uf = null)
         {
             var now = DateTime.Now;
-            var query = _context.Eventos.AsNoTracking().Where(e => e.Status == "A");
+            var query = _context.Eventos
+                .AsNoTracking()
+                .Where(e => e.Status == "A" && e.EventoPublico == 1);
 
             if (!string.IsNullOrWhiteSpace(uf))
             {
@@ -353,7 +348,79 @@ namespace Service
                 (!e.DataFimInscricao.HasValue || e.DataFimInscricao.Value >= now)
             );
 
-            return query.OrderBy(e => e.DataInicio ?? e.DataInicioInscricao).ToList();
+            return ProjetarEventosVitrine(query.OrderBy(e => e.DataInicio ?? e.DataInicioInscricao));
+        }
+
+        private static List<Evento> ProjetarEventosVitrine(IQueryable<Evento> query)
+        {
+            var itens = query
+                .Select(e => new
+                {
+                    e.Id,
+                    e.Nome,
+                    e.Descricao,
+                    e.DataInicio,
+                    e.DataFim,
+                    e.InscricaoGratuita,
+                    e.Status,
+                    e.DataInicioInscricao,
+                    e.DataFimInscricao,
+                    e.ValorInscricao,
+                    e.EventoPublico,
+                    e.Estado,
+                    e.Cidade,
+                    e.PossuiCertificado,
+                    e.IdTipoEvento,
+                    e.VagasOfertadas,
+                    e.VagasReservadas,
+                    e.VagasDisponiveis,
+                    e.CargaHoraria,
+                    PossuiImagem = e.ImagemPortal != null && e.ImagemPortal.Length > 0,
+                    PossuiSubeventos = e.Subeventos.Any(),
+                    TipoEvento = e.IdTipoEventoNavigation != null
+                        ? new Tipoevento { Id = e.IdTipoEventoNavigation.Id, Nome = e.IdTipoEventoNavigation.Nome }
+                        : null,
+                    AreasInteresse = e.IdAreaInteresses
+                        .Select(a => new Areainteresse { Id = a.Id, Nome = a.Nome })
+                        .ToList()
+                })
+                .ToList();
+
+            return itens.Select(x => new Evento
+            {
+                Id = x.Id,
+                Nome = x.Nome,
+                Descricao = x.Descricao,
+                DataInicio = x.DataInicio,
+                DataFim = x.DataFim,
+                InscricaoGratuita = x.InscricaoGratuita,
+                Status = x.Status,
+                DataInicioInscricao = x.DataInicioInscricao,
+                DataFimInscricao = x.DataFimInscricao,
+                ValorInscricao = x.ValorInscricao,
+                EventoPublico = x.EventoPublico,
+                Estado = x.Estado,
+                Cidade = x.Cidade,
+                PossuiCertificado = x.PossuiCertificado,
+                IdTipoEvento = x.IdTipoEvento,
+                VagasOfertadas = x.VagasOfertadas,
+                VagasReservadas = x.VagasReservadas,
+                VagasDisponiveis = x.VagasDisponiveis,
+                CargaHoraria = x.CargaHoraria,
+                ImagemPortal = x.PossuiImagem ? new byte[] { 1 } : null,
+                IdTipoEventoNavigation = x.TipoEvento,
+                IdAreaInteresses = x.AreasInteresse,
+                Subeventos = x.PossuiSubeventos ? new List<Subevento> { new Subevento { IdEvento = x.Id } } : new List<Subevento>()
+            }).ToList();
+        }
+
+        public byte[]? GetImagemPortal(uint id)
+        {
+            return _context.Eventos
+                .AsNoTracking()
+                .Where(e => e.Id == id)
+                .Select(e => e.ImagemPortal)
+                .FirstOrDefault();
         }
 
         public IEnumerable<Evento> GetEventByCpf(string userCpf, uint idPapel)
@@ -568,7 +635,18 @@ namespace Service
                 query = query.Where(e => e.Subeventos.Any());
             }
 
-            query = query.Where(e => e.Status == "A" && e.DataFimInscricao >= DateTime.Now);
+            if (filter.Gratuito.HasValue && filter.Gratuito.Value)
+            {
+                query = query.Where(e => e.InscricaoGratuita == 1 || e.ValorInscricao == 0);
+            }
+
+            if (filter.PossuiCertificado.HasValue && filter.PossuiCertificado.Value)
+            {
+                query = query.Where(e => e.PossuiCertificado == 1);
+            }
+
+            var now = DateTime.Now;
+            query = query.Where(e => e.Status == "A" && e.EventoPublico == 1 && (!e.DataFimInscricao.HasValue || e.DataFimInscricao.Value >= now));
 
             totalRegistros = query.Count();
             tamanhoPagina = Math.Max(1, tamanhoPagina);
@@ -576,12 +654,12 @@ namespace Service
             if (offset >= totalRegistros)
                 return Array.Empty<Evento>();
 
-            // Paginacao (ordenando para garantir resultados consistentes)
-            return query.OrderBy(e => e.Id)
-                        .Skip((int)offset)
-                        .Take(tamanhoPagina)
-                        .AsNoTracking()
-                        .ToList();
+            return ProjetarEventosVitrine(
+                query
+                    .OrderBy(e => e.DataInicio ?? e.DataInicioInscricao)
+                    .ThenBy(e => e.Id)
+                    .Skip((int)offset)
+                    .Take(tamanhoPagina));
         }
 
         public uint VerificarPerfilAtual(IList<string> roles, String perfilAtivo, uint idPapel)

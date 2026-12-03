@@ -18,6 +18,8 @@ namespace Core.Service
         IEnumerable<Evento> GetAll();
 
         IEnumerable<Evento> GetEventosVitrine(string? uf = null);
+
+        byte[]? GetImagemPortal(uint id);
         
         IEnumerable<Evento> GetEventByCpf(string userCpf, uint idPapel);
 

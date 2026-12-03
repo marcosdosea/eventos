@@ -1125,6 +1125,85 @@ namespace EventoWeb.Controllers.Tests
             };
         }
 
+        private static EventoController CriarControllerParaCapa(IEventoService eventoService)
+        {
+            var mockUserStore = new Mock<IUserStore<UsuarioIdentity>>();
+            var mockUserManager = new Mock<UserManager<UsuarioIdentity>>(
+                mockUserStore.Object, null!, null!, null!, null!, null!, null!, null!, null!);
+            var mapper = new MapperConfiguration(cfg => cfg.AddProfile(new EventoProfile())).CreateMapper();
+
+            return new EventoController(
+                mockUserManager.Object,
+                eventoService,
+                mapper,
+                Mock.Of<IEstadosbrasilService>(),
+                Mock.Of<IInscricaoService>(),
+                Mock.Of<ITipoeventoService>(),
+                Mock.Of<IAreaInteresseService>(),
+                Mock.Of<IPessoaService>(),
+                Mock.Of<ISubeventoService>());
+        }
+
+        [TestMethod]
+        public void Capa_ComImagemCadastrada_RetornaFileComMimeDetectado()
+        {
+            var jpegBytes = new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10 };
+            var mockEventoService = new Mock<IEventoService>();
+            mockEventoService.Setup(s => s.GetImagemPortal(1)).Returns(jpegBytes);
+
+            var localController = CriarControllerParaCapa(mockEventoService.Object);
+            var result = localController.Capa(1);
+
+            Assert.IsInstanceOfType(result, typeof(FileContentResult));
+            var fileResult = (FileContentResult)result;
+            Assert.AreEqual("image/jpeg", fileResult.ContentType);
+            CollectionAssert.AreEqual(jpegBytes, fileResult.FileContents);
+        }
+
+        [TestMethod]
+        public void Capa_SemImagemCadastrada_RetornaFallbackSvgDaMarca()
+        {
+            var mockEventoService = new Mock<IEventoService>();
+            mockEventoService.Setup(s => s.GetImagemPortal(99)).Returns((byte[]?)null);
+
+            var localController = CriarControllerParaCapa(mockEventoService.Object);
+            var result = localController.Capa(99);
+
+            Assert.IsInstanceOfType(result, typeof(ContentResult));
+            var contentResult = (ContentResult)result;
+            Assert.AreEqual("image/svg+xml; charset=utf-8", contentResult.ContentType);
+            StringAssert.Contains(contentResult.Content, "Boralá");
+        }
+
+        [TestMethod]
+        public void Capa_ComBytesInvalidos_RetornaFallbackSvgDaMarca()
+        {
+            var bytesInvalidos = System.Text.Encoding.UTF8.GetBytes("imagem_evento_5.png");
+            var mockEventoService = new Mock<IEventoService>();
+            mockEventoService.Setup(s => s.GetImagemPortal(5)).Returns(bytesInvalidos);
+
+            var localController = CriarControllerParaCapa(mockEventoService.Object);
+            var result = localController.Capa(5);
+
+            Assert.IsInstanceOfType(result, typeof(ContentResult));
+            var contentResult = (ContentResult)result;
+            Assert.AreEqual("image/svg+xml; charset=utf-8", contentResult.ContentType);
+            StringAssert.Contains(contentResult.Content, "Boralá");
+        }
+
+        [TestMethod]
+        public void ResolverArquivoCapaPadrao_AtribuiFotoAdequadaPorTemaETipo()
+        {
+            Assert.AreEqual("evt-cultural.jpg", EventoController.ResolverArquivoCapaPadrao(1, "Encontro Cultural e Folclórico", null, "Workshop", 5));
+            Assert.AreEqual("evt-show-jazz.jpg", EventoController.ResolverArquivoCapaPadrao(2, "Festival Som da Orla", "Música ao vivo", "Show", 6));
+            Assert.AreEqual("evt-teatro.jpg", EventoController.ResolverArquivoCapaPadrao(3, "Peça de Teatro Clássico", null, "Show", 6));
+            Assert.AreEqual("evt-workshop.jpg", EventoController.ResolverArquivoCapaPadrao(2, "Workshop .NET", null, "Workshop", 5));
+            Assert.AreEqual("evt-oficina.jpg", EventoController.ResolverArquivoCapaPadrao(2, "Mini-curso de Banco de Dados", null, "Mini-curso", 2));
+            Assert.AreEqual("evt-simposio.jpg", EventoController.ResolverArquivoCapaPadrao(2, "Simpósio de Enfermagem", null, "Simpósio", 3));
+            Assert.AreEqual("evt-forum-ux.jpg", EventoController.ResolverArquivoCapaPadrao(2, "Congresso de Tecnologia", null, "Congresso", 4));
+            Assert.AreEqual("hero-congresso.jpg", EventoController.ResolverArquivoCapaPadrao(3, "Congresso de Inovação", null, "Congresso", 4));
+        }
+
         private IEnumerable<Evento> GetTestEventos()
         {
             return new List<Evento>
