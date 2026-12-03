@@ -8,6 +8,7 @@
     string UrlCsv() => Url.Action("Dashboard", "Evento", new { idEvento = Model.IdEvento, idSubevento = Model.IdSubevento, idTipoInscricao = Model.IdTipoInscricao, dataInicio = Model.DataInicio?.ToString("yyyy-MM-dd"), dataFim = Model.DataFim?.ToString("yyyy-MM-dd"), aba = Model.Aba, formato = "csv" });
     var totalLinhasCsv = Math.Max(Model.CsvPreview.Count - 1, 0);
 }
+<link rel="stylesheet" type="text/css" href="~/css/_gerenciarevento.css" asp-append-version="true">
 
 @if (TempData["Message"] != null)
 {
