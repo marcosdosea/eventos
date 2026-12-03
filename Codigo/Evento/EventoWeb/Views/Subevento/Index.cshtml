@@ -18,10 +18,9 @@
 }
 
 <link href="~/lib/datatable/css/datatables.min.css" rel="stylesheet" />
-<link rel="stylesheet" href="~/css/subevento.css" asp-append-version="true" />
 
-<div class="subevento-page-container">
-    <nav class="subevento-breadcrumb" aria-label="Navegação estrutural">
+<div class="ds-page-container">
+    <nav class="ds-breadcrumb" aria-label="Navegação estrutural">
         @if (eventoId > 0)
         {
             <a asp-controller="Evento" asp-action="GerenciarEvento" asp-route-idEvento="@eventoId">
@@ -35,13 +34,13 @@
             </a>
         }
         <i class="bi bi-chevron-right small"></i>
-        <span class="subevento-breadcrumb-active">Subeventos</span>
+        <span class="ds-breadcrumb-active">Subeventos</span>
     </nav>
 
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
         <div>
-            <h1 class="subevento-title">Subeventos</h1>
-            <p class="subevento-subtitle">
+            <h1 class="ds-title">Subeventos</h1>
+            <p class="ds-subtitle">
                 Gerencie minicursos, oficinas, palestras e atividades vinculadas aos seus eventos
             </p>
         </div>
@@ -49,13 +48,13 @@
         <div class="d-flex align-items-center gap-2 flex-wrap">
             @if (!string.IsNullOrWhiteSpace(eventoNome))
             {
-                <span class="subevento-event-badge" title="Evento selecionado">
+                <span class="ds-event-badge" title="Evento selecionado">
                     <i class="bi bi-calendar-event"></i>
                     <span>@eventoNome</span>
                 </span>
             }
 
-            <span class="subevento-count-badge">
+            <span class="ds-count-badge">
                 <i class="bi bi-diagram-3"></i>
                 <span>@totalSubeventos @(totalSubeventos == 1 ? "subevento" : "subeventos")</span>
             </span>
@@ -74,10 +73,15 @@
 
     @if (listaSubeventos.Any())
     {
-        <div class="subevento-table-card">
+        <div class="ds-table-card">
             <table id="tableSubEvento"
-                   class="subevento-table align-middle"
-                   data-language-url="@Url.Content("~/lib/datatable/js/pt-BR.json")">
+                   class="ds-table align-middle"
+                   data-ds-datatable="true"
+                   data-language-url="@Url.Content("~/lib/datatable/js/pt-BR.json")"
+                   data-order-col="2"
+                   data-order-dir="asc"
+                   data-non-orderable-cols="5"
+                   data-search-placeholder="Buscar subevento, evento ou tipo...">
                 <thead>
                     <tr>
                         <th>Nome do Subevento</th>
@@ -93,30 +97,30 @@
                     {
                         var (statusDescricao, statusClasse) = item.Status switch
                         {
-                            "A" => ("Ativo", "subevento-pill-ativo"),
-                            "C" => ("Cadastro", "subevento-pill-cadastro"),
-                            "F" => ("Finalizado", "subevento-pill-finalizado"),
-                            "I" => ("Inativo", "subevento-pill-inativo"),
-                            _ => ("Desconhecido", "subevento-pill-finalizado")
+                            "A" => ("Ativo", "ds-pill-ativo"),
+                            "C" => ("Cadastro", "ds-pill-cadastro"),
+                            "F" => ("Finalizado", "ds-pill-finalizado"),
+                            "I" => ("Inativo", "ds-pill-inativo"),
+                            _ => ("Desconhecido", "ds-pill-finalizado")
                         };
 
                         <tr>
-                            <td class="subevento-col-nome">@item.Nome</td>
+                            <td class="ds-col-nome">@item.Nome</td>
                             <td>@item.NomeEvento</td>
-                            <td class="subevento-col-data" data-order="@item.DataInicio.ToString("yyyy-MM-ddTHH:mm")">
+                            <td class="ds-col-data" data-order="@item.DataInicio.ToString("yyyy-MM-ddTHH:mm")">
                                 @item.DataInicio.ToString("dd/MM/yyyy HH:mm")
                             </td>
                             <td>
-                                <span class="subevento-pill @statusClasse">
+                                <span class="ds-pill @statusClasse">
                                     <span class="dot">●</span>
                                     <span>@statusDescricao</span>
                                 </span>
                             </td>
                             <td>
-                                <span class="subevento-type-badge">@item.NomeTipoEvento</span>
+                                <span class="ds-type-badge">@item.NomeTipoEvento</span>
                             </td>
                             <td class="text-end">
-                                <div class="subevento-actions-cell">
+                                <div class="ds-actions-cell">
                                     <a asp-controller="ParticipacaoPessoaEvento"
                                        asp-action="Frequencia"
                                        asp-route-idEvento="@item.IdEvento"
@@ -129,7 +133,7 @@
                                     <a asp-action="CreateOrEdit"
                                        asp-route-idEvento="@item.IdEvento"
                                        asp-route-idSubevento="@item.Id"
-                                       class="subevento-action-link"
+                                       class="ds-action-link"
                                        title="Editar Subevento">
                                         Editar
                                     </a>
@@ -137,13 +141,13 @@
                                        asp-action="CreateTipoInscricaoSubevento"
                                        asp-route-idEvento="@item.IdEvento"
                                        asp-route-idSubevento="@item.Id"
-                                       class="subevento-action-link"
+                                       class="ds-action-link"
                                        title="Tipos de Inscrição do Subevento">
                                         Tipo Inscrição
                                     </a>
                                     <a asp-action="Delete"
                                        asp-route-id="@item.Id"
-                                       class="subevento-action-delete"
+                                       class="ds-action-delete"
                                        title="Excluir Subevento">
                                         Excluir
                                     </a>
@@ -157,8 +161,8 @@
     }
     else
     {
-        <div class="subevento-empty-box">
-            <div class="subevento-empty-icon">
+        <div class="ds-empty-box">
+            <div class="ds-empty-icon">
                 <i class="bi bi-diagram-3"></i>
             </div>
             <h2 class="h5 fw-bold text-dark mb-1">Nenhum subevento cadastrado</h2>
@@ -185,7 +189,7 @@
             <a asp-controller="Evento"
                asp-action="GerenciarEvento"
                asp-route-idEvento="@eventoId"
-               class="subevento-back-btn">
+               class="ds-back-btn">
                 <i class="bi bi-arrow-left"></i>
                 <span>Voltar ao Evento</span>
             </a>
@@ -194,7 +198,7 @@
         {
             <a asp-controller="Evento"
                asp-action="GerenciarEventoListar"
-               class="subevento-back-btn">
+               class="ds-back-btn">
                 <i class="bi bi-arrow-left"></i>
                 <span>Voltar aos Eventos</span>
             </a>
@@ -204,5 +208,4 @@
 
 @section Scripts {
     <script src="~/lib/datatable/js/datatables.min.js"></script>
-    <script src="~/js/subevento.js" asp-append-version="true"></script>
 }

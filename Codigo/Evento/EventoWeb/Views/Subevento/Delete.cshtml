@@ -6,47 +6,45 @@
 
     var (statusDescricao, statusClasse) = Model.Status switch
     {
-        "A" => ("Ativo", "subevento-pill-ativo"),
-        "C" => ("Cadastro", "subevento-pill-cadastro"),
-        "F" => ("Finalizado", "subevento-pill-finalizado"),
-        "I" => ("Inativo", "subevento-pill-inativo"),
-        _ => ("Desconhecido", "subevento-pill-finalizado")
+        "A" => ("Ativo", "ds-pill-ativo"),
+        "C" => ("Cadastro", "ds-pill-cadastro"),
+        "F" => ("Finalizado", "ds-pill-finalizado"),
+        "I" => ("Inativo", "ds-pill-inativo"),
+        _ => ("Desconhecido", "ds-pill-finalizado")
     };
 
     var inscricaoGratuita = Model.InscricaoGratuita == 1;
     var possuiCertificado = Model.PossuiCertificado == 1;
 }
 
-<link rel="stylesheet" href="~/css/subevento.css" asp-append-version="true" />
-
-<div class="subevento-page-container">
-    <nav class="subevento-breadcrumb justify-content-center mb-3" aria-label="Navegação estrutural">
+<div class="ds-page-container">
+    <nav class="ds-breadcrumb justify-content-center mb-3" aria-label="Navegação estrutural">
         <a asp-controller="Evento" asp-action="GerenciarEvento" asp-route-idEvento="@Model.IdEvento">
             <i class="bi bi-house-door me-1"></i>Gerenciar Evento
         </a>
         <i class="bi bi-chevron-right small"></i>
         <a asp-controller="Subevento" asp-action="Index" asp-route-idEvento="@Model.IdEvento">Subeventos</a>
         <i class="bi bi-chevron-right small"></i>
-        <span class="subevento-breadcrumb-active">Excluir Subevento</span>
+        <span class="ds-breadcrumb-active">Excluir Subevento</span>
     </nav>
 
-    <div class="subevento-delete-card">
+    <div class="ds-delete-card">
         <div class="d-flex align-items-center gap-3 mb-2">
-            <div class="subevento-delete-icon">
+            <div class="ds-delete-icon">
                 <i class="bi bi-exclamation-triangle"></i>
             </div>
             <div>
-                <h1 class="subevento-title fs-3 mb-1">Excluir Subevento</h1>
+                <h1 class="ds-title fs-3 mb-1">Excluir Subevento</h1>
                 <p class="text-muted small mb-0">
                     Esta ação não poderá ser desfeita. Confirme os dados abaixo antes de remover este subevento.
                 </p>
             </div>
         </div>
 
-        <div class="subevento-summary-box">
+        <div class="ds-summary-box">
             <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
                 <div>
-                    <span class="subevento-summary-label">Subevento</span>
+                    <span class="ds-summary-label">Subevento</span>
                     <div class="fw-bold text-dark fs-5">@Model.Nome</div>
                     <div class="text-muted small mt-1">
                         <i class="bi bi-calendar-event text-primary me-1"></i>
@@ -57,9 +55,9 @@
                 <div class="d-flex align-items-center gap-2 flex-wrap">
                     @if (!string.IsNullOrWhiteSpace(Model.NomeTipoEvento))
                     {
-                        <span class="subevento-type-badge">@Model.NomeTipoEvento</span>
+                        <span class="ds-type-badge">@Model.NomeTipoEvento</span>
                     }
-                    <span class="subevento-pill @statusClasse">
+                    <span class="ds-pill @statusClasse">
                         <span class="dot">●</span>
                         <span>@statusDescricao</span>
                     </span>
@@ -69,56 +67,56 @@
             @if (!string.IsNullOrWhiteSpace(Model.Descricao))
             {
                 <div class="mb-3">
-                    <span class="subevento-summary-label">Descrição / Ementa</span>
+                    <span class="ds-summary-label">Descrição / Ementa</span>
                     <div class="text-secondary small">@Model.Descricao</div>
                 </div>
             }
 
-            <div class="subevento-summary-divider"></div>
+            <div class="ds-summary-divider"></div>
 
             <div class="row g-3">
                 <div class="col-sm-6">
-                    <span class="subevento-summary-label">Início do Subevento</span>
-                    <span class="subevento-summary-value subevento-summary-mono">@Model.DataInicio.ToString("dd/MM/yyyy HH:mm")</span>
+                    <span class="ds-summary-label">Início do Subevento</span>
+                    <span class="ds-summary-value ds-summary-mono">@Model.DataInicio.ToString("dd/MM/yyyy HH:mm")</span>
                 </div>
                 <div class="col-sm-6">
-                    <span class="subevento-summary-label">Término do Subevento</span>
-                    <span class="subevento-summary-value subevento-summary-mono">@Model.DataFim.ToString("dd/MM/yyyy HH:mm")</span>
+                    <span class="ds-summary-label">Término do Subevento</span>
+                    <span class="ds-summary-value ds-summary-mono">@Model.DataFim.ToString("dd/MM/yyyy HH:mm")</span>
                 </div>
 
                 <div class="col-sm-6">
-                    <span class="subevento-summary-label">Início das Inscrições</span>
-                    <span class="subevento-summary-value subevento-summary-mono">@Model.DataInicioInscricao.ToString("dd/MM/yyyy HH:mm")</span>
+                    <span class="ds-summary-label">Início das Inscrições</span>
+                    <span class="ds-summary-value ds-summary-mono">@Model.DataInicioInscricao.ToString("dd/MM/yyyy HH:mm")</span>
                 </div>
                 <div class="col-sm-6">
-                    <span class="subevento-summary-label">Fim das Inscrições</span>
-                    <span class="subevento-summary-value subevento-summary-mono">@Model.DataFimInscricao.ToString("dd/MM/yyyy HH:mm")</span>
+                    <span class="ds-summary-label">Fim das Inscrições</span>
+                    <span class="ds-summary-value ds-summary-mono">@Model.DataFimInscricao.ToString("dd/MM/yyyy HH:mm")</span>
                 </div>
 
                 <div class="col-sm-4">
-                    <span class="subevento-summary-label">Inscrição Gratuita</span>
-                    <span class="subevento-summary-value">@(inscricaoGratuita ? "Sim" : "Não")</span>
+                    <span class="ds-summary-label">Inscrição Gratuita</span>
+                    <span class="ds-summary-value">@(inscricaoGratuita ? "Sim" : "Não")</span>
                 </div>
                 <div class="col-sm-4">
-                    <span class="subevento-summary-label">Valor de Inscrição</span>
-                    <span class="subevento-summary-value subevento-summary-mono">R$ @Model.ValorInscricao.ToString("N2", culturaPtBr)</span>
+                    <span class="ds-summary-label">Valor de Inscrição</span>
+                    <span class="ds-summary-value ds-summary-mono">R$ @Model.ValorInscricao.ToString("N2", culturaPtBr)</span>
                 </div>
                 <div class="col-sm-4">
-                    <span class="subevento-summary-label">Carga Horária</span>
-                    <span class="subevento-summary-value">@Model.CargaHoraria h</span>
+                    <span class="ds-summary-label">Carga Horária</span>
+                    <span class="ds-summary-value">@Model.CargaHoraria h</span>
                 </div>
 
                 <div class="col-sm-4">
-                    <span class="subevento-summary-label">Possui Certificado</span>
-                    <span class="subevento-summary-value">@(possuiCertificado ? "Sim" : "Não")</span>
+                    <span class="ds-summary-label">Possui Certificado</span>
+                    <span class="ds-summary-value">@(possuiCertificado ? "Sim" : "Não")</span>
                 </div>
                 <div class="col-sm-4">
-                    <span class="subevento-summary-label">Frequência Mínima</span>
-                    <span class="subevento-summary-value subevento-summary-mono">@Model.FrequenciaMinimaCertificado.ToString("N2", culturaPtBr)%</span>
+                    <span class="ds-summary-label">Frequência Mínima</span>
+                    <span class="ds-summary-value ds-summary-mono">@Model.FrequenciaMinimaCertificado.ToString("N2", culturaPtBr)%</span>
                 </div>
                 <div class="col-sm-4">
-                    <span class="subevento-summary-label">Vagas (Ofertadas / Reservadas / Disponíveis)</span>
-                    <span class="subevento-summary-value subevento-summary-mono">@Model.VagasOfertadas / @Model.VagasReservadas / @Model.VagasDisponiveis</span>
+                    <span class="ds-summary-label">Vagas (Ofertadas / Reservadas / Disponíveis)</span>
+                    <span class="ds-summary-value ds-summary-mono">@Model.VagasOfertadas / @Model.VagasReservadas / @Model.VagasDisponiveis</span>
                 </div>
             </div>
         </div>
