@@ -1,21 +1,27 @@
-html, body {
+html {
     height: 100%;
     margin: 0;
     overflow-y: scroll;
+    scroll-behavior: smooth;
+    padding-top: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
 }
 
 body {
+    min-height: 100%;
+    margin: 0;
     display: flex;
     flex-direction: column;
-    
+    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
 }
 
 .conteudo {
     flex: 1 0 auto;
-}
-
-html {
-    padding-top: 0;
 }
 
 /* DataTables Filter */
@@ -68,4 +74,142 @@ html {
 #tablePessoa thead tr,
 #tableModeloCracha thead tr {
     border-bottom: 2px solid #232ed0;
+}
+
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+.privacy-page {
+    font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: #334155;
+}
+
+.privacy-page .section-h2 {
+    margin: 0;
+    font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+    font-size: 1.4375rem;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+    color: #0f172a;
+}
+
+.privacy-page .section-sub {
+    margin: 4px 0 0;
+    font-size: 0.84375rem;
+    color: #64748b;
+}
+
+.borala-privacy-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 20px;
+    padding: 32px;
+    box-shadow: 0 6px 24px rgba(15, 23, 42, 0.04);
+}
+
+.privacy-head {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #e2e8f0;
+    margin-bottom: 24px;
+}
+
+.privacy-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background-color: #eef2ff;
+    color: #232ed0;
+    display: grid;
+    place-items: center;
+    font-size: 1.35rem;
+    flex: none;
+}
+
+.privacy-sections {
+    display: grid;
+    gap: 20px;
+}
+
+.privacy-block h2 {
+    font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0 0 8px;
+}
+
+.privacy-block p {
+    margin: 0 0 8px;
+    color: #334155;
+}
+
+.privacy-foot {
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid #e2e8f0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.privacy-page .btn-primary-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 22px;
+    border-radius: 999px;
+    border: none;
+    background-color: #232ed0;
+    color: #ffffff;
+    font-size: 0.84375rem;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1), transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.privacy-page .btn-primary-pill:hover {
+    background-color: #151c7d;
+    color: #ffffff;
+    transform: translateY(-1px);
+}
+
+.privacy-page .btn-outline-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 9px 18px;
+    border-radius: 999px;
+    border: 1px solid #cbd5e1;
+    background-color: #ffffff;
+    color: #334155;
+    font-size: 0.84375rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color 160ms cubic-bezier(0.22, 1, 0.36, 1), color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.privacy-page .btn-outline-pill:hover {
+    border-color: #232ed0;
+    color: #232ed0;
+}
+
+@media (max-width: 680px) {
+    .borala-privacy-card {
+        padding: 22px 18px;
+    }
 }

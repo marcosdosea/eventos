@@ -5,61 +5,57 @@
 <head>
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>@(ViewData["Title"] != null ? $"{ViewData["Title"]} - Boralá" : "Boralá")</title>
+	<link rel="preconnect" href="https://fonts.googleapis.com" />
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
 	<link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
 	<link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-	<link rel="stylesheet" type="text/css" href="~/css/style.css">
-	<link rel="stylesheet" type="text/css" href="~/css/headerAndFooter.css">
+	<link rel="stylesheet" type="text/css" href="~/css/style.css" asp-append-version="true">
+	<link rel="stylesheet" type="text/css" href="~/css/headerAndFooter.css" asp-append-version="true">
 	<link rel="stylesheet" type="text/css" href="~/css/headerSearch.css" asp-append-version="true">
 	<link rel="stylesheet" type="text/css" href="~/css/location.css" asp-append-version="true">
-	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.10.0/font/bootstrap-icons.min.css">
+	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+	@await RenderSectionAsync("Styles", required: false)
 </head>
 
 <body>
     @{
         var controller = ViewContext.RouteData.Values["controller"]?.ToString()?.ToLower();
         var action = ViewContext.RouteData.Values["action"]?.ToString()?.ToLower();
+        bool isHomeIndex = controller == "home" && action == "index";
+        bool isFullBleed = ViewData["FullBleed"] as bool? == true;
+        bool isVitrineFullBleed = isHomeIndex && isFullBleed;
         bool showLocation = (controller == "home" && (action == "index" || action == "buscar")) ||
                             (controller == "inscricao" && (action == "realizarinscricao" || action == "minhasinscricoes" || action == "realizarinscricaolote"));
     }
-    <header class="p-3 mb-3 border-bottom sticky-top bg-white">
-        <div class="container">
+    <header class="borala-header @(isFullBleed ? "borala-header-vitrine mb-0" : "mb-3 border-bottom") sticky-top" id="siteHeader">
+        <div class="@(isFullBleed ? "borala-wrap" : "container")">
             <nav class="navbar navbar-light p-0 w-100">
                 <div class="w-100 d-flex justify-content-between align-items-center flex-wrap flex-lg-nowrap">
                     
                     <div class="d-flex align-items-center">
-                        <button class="navbar-toggler navbar-light custom-toggler me-3" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasNavbar" aria-controls="offcanvasNavbar" aria-label="Toggle navigation">
+                        <button class="navbar-toggler navbar-light custom-toggler me-3" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasNavbar" aria-controls="offcanvasNavbar" aria-label="Alternar navegação">
                             <span class="navbar-toggler-icon"></span>
                         </button>
-                        
-                        <div class="offcanvas offcanvas-start" tabindex="-1" id="offcanvasNavbar" aria-labelledby="offcanvasNavbarLabel">
-                            <div class="offcanvas-header">
-                                <h5 class="offcanvas-title blue-normal fw-bold" id="offcanvasNavbarLabel">Administrador</h5>
-                                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
-                            </div>
-                            <div class="offcanvas-body">
-                                <ul class="navbar-nav justify-content-start flex-grow-1 pe-3">
-                                    <li class="nav-item">
-                                        <a class="nav-link opcao" asp-controller="Evento" asp-action="Index">Eventos</a>
-                                    </li>
-                                    <li class="nav-item">
-                                        <a class="nav-link opcao" asp-area="" asp-controller="AreaInteresse" asp-action="Index">Áreas Interesse</a>
-                                    </li>
-                                    <li class="nav-item">
-                                        <a class="nav-link opcao" asp-controller="Pessoa" asp-action="DefinirAdministrador">Administradores</a>
-                                    </li>
-                                </ul>
-                            </div>
-                        </div>
 
                         <div class="logo">
                             <a href="@Url.Action("Index", "Home", new { area = "", vitrine = true })" title="Ir para a página inicial">
-                                <img src="/img/LOGOTIPO.png" alt="Logotipo" />
+                                <img src="/img/LOGOTIPO.png" alt="Boralá Eventos" />
                             </a>
                         </div>
+
+                        @if (isVitrineFullBleed)
+                        {
+                            <div class="borala-header-nav d-none d-lg-flex ms-4">
+                                <a href="#explorar">Programação</a>
+                                <a href="#catalogo">Categorias</a>
+                                <a asp-controller="Evento" asp-action="Index">Painel de Eventos</a>
+                            </div>
+                        }
                         
                         @{
-                            var showSearch = ViewContext.RouteData.Values["controller"]?.ToString() == "Home" && 
-                                             (ViewContext.RouteData.Values["action"]?.ToString() == "Index" || ViewContext.RouteData.Values["action"]?.ToString() == "Buscar");
+                            var showSearch = (isHomeIndex && !isVitrineFullBleed) || (controller == "home" && action == "buscar");
                         }
                     </div>
                     
@@ -83,7 +79,7 @@
                         <div class="dropdown">
                             <a href="#" class="d-flex align-items-center link-dark text-decoration-none dropdown-toggle" id="dropdownUser2" data-bs-toggle="dropdown" aria-expanded="false">
                                 <span class="d-none d-md-block">Olá, @ViewBag.NomeUsuario!</span>
-                                <img src="/img/img-user.svg" alt="User" width="32" height="32" class="rounded-circle ms-2">
+                                <img src="/img/img-user.svg" alt="Foto do usuário" width="32" height="32" class="rounded-circle ms-2">
                             </a>
                         <ul class="dropdown-menu dropdown-menu-end text-small shadow" aria-labelledby="dropdownUser2">
                            
@@ -92,7 +88,7 @@
                             </li>
                             
                             <li>
-                                <a class="dropdown-item" asp-area="Identity" asp-page="/Account/Manage/Index" title="Manage">Gerenciar Conta</a>
+                                <a class="dropdown-item" asp-area="Identity" asp-page="/Account/Manage/Index" title="Gerenciar Conta">Gerenciar Conta</a>
                             </li>
                             <li>
                                 <a class="dropdown-item" asp-area="" asp-controller="Pessoa" asp-action="PreferenciasInteresse" title="Áreas de Interesse">Áreas de Interesse</a>
@@ -122,12 +118,44 @@
         </div>
     </header>
 
-    <div class="container conteudo">
-        <main role="main" class="pb-3">
-            <partial name="_MessageText" />
+    <div class="offcanvas offcanvas-start" tabindex="-1" id="offcanvasNavbar" aria-labelledby="offcanvasNavbarLabel">
+        <div class="offcanvas-header">
+            <h5 class="offcanvas-title blue-normal fw-bold" id="offcanvasNavbarLabel">Administrador</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Fechar"></button>
+        </div>
+        <div class="offcanvas-body">
+            <ul class="navbar-nav justify-content-start flex-grow-1 pe-3">
+                <li class="nav-item">
+                    <a class="nav-link opcao" asp-controller="Evento" asp-action="Index">Eventos</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link opcao" asp-area="" asp-controller="AreaInteresse" asp-action="Index">Áreas Interesse</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link opcao" asp-controller="Pessoa" asp-action="DefinirAdministrador">Administradores</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    @if (isFullBleed)
+    {
+        <main role="main" class="conteudo borala-fullbleed-main">
+            <div class="borala-wrap">
+                <partial name="_MessageText" />
+            </div>
             @RenderBody()
         </main>
-    </div>
+    }
+    else
+    {
+        <div class="container conteudo">
+            <main role="main" class="pb-3">
+                <partial name="_MessageText" />
+                @RenderBody()
+            </main>
+        </div>
+    }
 
     @if (showLocation)
     {
@@ -152,7 +180,7 @@
         </footer>
     }
 
-    <partial name="_SelecionarPerfil" model="null" />
+    <partial name="_SelecionarPerfil" model="@(TempData["SelecionarPerfil"]?.ToString() ?? "false")" />
     <!-- Scripts na ordem correta -->
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>

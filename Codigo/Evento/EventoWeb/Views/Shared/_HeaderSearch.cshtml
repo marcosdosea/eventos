@@ -3,22 +3,24 @@
 @inject IAreaInteresseService AreaInteresseService
 
 <div class="d-flex align-items-center header-search-container justify-content-center justify-content-md-start flex-grow-1">
-    <div class="position-relative me-md-2 search-input-wrapper px-3 px-md-0 flex-grow-1 w-100">
+    <div class="position-relative me-md-2 search-input-wrapper px-2 px-md-0 flex-grow-1 w-100">
         <form id="headerSearchForm" action="/Home/Buscar" method="get" class="input-group w-100 mx-auto" role="search">
             <span class="input-group-text search-icon-bg" id="search-addon">
                 <i class="bi bi-search" aria-hidden="true"></i>
             </span>
-            <input id="headerSearchInput" type="search" name="TermoBusca" class="form-control custom-input search-input" placeholder="Pesquisar eventos, shows, teatros, cursos..." aria-label="Pesquisar eventos, shows, teatros, cursos entre outros" aria-describedby="search-addon"
+            <input id="headerSearchInput" type="search" name="TermoBusca" class="form-control custom-input search-input" placeholder="Buscar eventos, cursos ou cidades..." aria-label="Buscar eventos, cursos ou cidades" aria-describedby="search-addon"
                    value="@Context.Request.Query["TermoBusca"]" oninput="toggleClearButton()" onkeyup="toggleClearButton()" onchange="toggleClearButton()">
-            
+
             <button type="button" class="btn position-absolute clear-search-btn" id="btnClearSearch" aria-label="Limpar pesquisa" onclick="clearSearch()">
-                <i class="bi bi-x-circle-fill text-secondary" aria-hidden="true"></i>
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
             </button>
-               
+
             <input type="hidden" name="IdTipoEvento" id="hidden_IdTipoEvento" value="@Context.Request.Query["IdTipoEvento"]" />
             <input type="hidden" name="IdAreaInteresse" id="hidden_IdAreaInteresse" value="@Context.Request.Query["IdAreaInteresse"]" />
             <input type="hidden" name="Data" id="hidden_Data" value="@Context.Request.Query["Data"]" />
             <input type="hidden" name="PossuiSubeventos" id="hidden_PossuiSubeventos" value="@Context.Request.Query["PossuiSubeventos"]" />
+            <input type="hidden" name="Gratuito" id="hidden_Gratuito" value="@Context.Request.Query["Gratuito"]" />
+            <input type="hidden" name="PossuiCertificado" id="hidden_PossuiCertificado" value="@Context.Request.Query["PossuiCertificado"]" />
         </form>
     </div>
 
@@ -31,21 +33,25 @@
     {
         <div class="dropdown filter-dropdown">
             <button class="btn filter-toggle-btn" type="button" id="filterDropdownMenu" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-haspopup="true" aria-label="Filtros Avançados" title="Filtros Avançados">
-                <i class="bi bi-funnel" aria-hidden="true"></i>
+                <i class="bi bi-sliders" aria-hidden="true"></i>
+                <span class="d-none d-sm-inline ms-1">Filtros</span>
             </button>
             <div class="dropdown-menu dropdown-menu-end p-3 shadow filter-dropdown-menu" aria-labelledby="filterDropdownMenu">
                 <h6 class="dropdown-header px-0 text-dark fw-bold mb-3 filter-header">Filtros de Busca</h6>
-                
+
                 <div class="mb-3">
                     <label for="drop_AreaInteresse" class="form-label small mb-1 fw-bold text-secondary">Área de Interesse</label>
                     <select id="drop_AreaInteresse" class="form-select form-select-sm" onchange="syncFilter('IdAreaInteresse', this.value); applyFilters();" aria-label="Selecione a área de interesse">
                         <option value="">Todas as Áreas</option>
-                        @foreach(var a in AreaInteresseService.GetAll().OrderBy(x => x.Nome))
+                        @foreach (var a in AreaInteresseService.GetAll().OrderBy(x => x.Nome))
                         {
                             var selectedArea = Context.Request.Query["IdAreaInteresse"].ToString().Trim();
-                            if(selectedArea == a.Id.ToString()) {
+                            if (selectedArea == a.Id.ToString())
+                            {
                                 <option value="@a.Id" selected>@a.Nome</option>
-                            } else {
+                            }
+                            else
+                            {
                                 <option value="@a.Id">@a.Nome</option>
                             }
                         }
@@ -56,12 +62,15 @@
                     <label for="drop_TipoEvento" class="form-label small mb-1 fw-bold text-secondary">Tipo de Evento</label>
                     <select id="drop_TipoEvento" class="form-select form-select-sm" onchange="syncFilter('IdTipoEvento', this.value); applyFilters();" aria-label="Selecione o tipo de evento">
                         <option value="">Todos os Tipos</option>
-                        @foreach(var t in TipoEventoService.GetAll().OrderBy(x => x.Nome))
+                        @foreach (var t in TipoEventoService.GetAll().OrderBy(x => x.Nome))
                         {
                             var selectedTipo = Context.Request.Query["IdTipoEvento"].ToString().Trim();
-                            if(selectedTipo == t.Id.ToString()) {
+                            if (selectedTipo == t.Id.ToString())
+                            {
                                 <option value="@t.Id" selected>@t.Nome</option>
-                            } else {
+                            }
+                            else
+                            {
                                 <option value="@t.Id">@t.Nome</option>
                             }
                         }
@@ -73,6 +82,24 @@
                     <input type="date" id="drop_Data" class="form-control form-control-sm" value="@Context.Request.Query["Data"]" onchange="syncFilter('Data', this.value); applyFilters();" aria-label="Selecione a data a partir de qual o evento ocorre" />
                 </div>
 
+                <div class="mb-2 form-check">
+                    <input type="checkbox" class="form-check-input" id="drop_Gratuito"
+                           @(Context.Request.Query["Gratuito"].ToString().Equals("true", StringComparison.OrdinalIgnoreCase) ? "checked" : "")
+                           onchange="syncFilter('Gratuito', this.checked ? 'true' : ''); applyFilters();" />
+                    <label class="form-check-label small fw-bold text-secondary" for="drop_Gratuito">
+                        Apenas eventos gratuitos
+                    </label>
+                </div>
+
+                <div class="mb-2 form-check">
+                    <input type="checkbox" class="form-check-input" id="drop_PossuiCertificado"
+                           @(Context.Request.Query["PossuiCertificado"].ToString().Equals("true", StringComparison.OrdinalIgnoreCase) ? "checked" : "")
+                           onchange="syncFilter('PossuiCertificado', this.checked ? 'true' : ''); applyFilters();" />
+                    <label class="form-check-label small fw-bold text-secondary" for="drop_PossuiCertificado">
+                        Apenas eventos com certificado
+                    </label>
+                </div>
+
                 <div class="mb-3 form-check">
                     <input type="checkbox" class="form-check-input" id="drop_PossuiSubeventos"
                            @(Context.Request.Query["PossuiSubeventos"].ToString().Equals("true", StringComparison.OrdinalIgnoreCase) ? "checked" : "")
@@ -82,8 +109,8 @@
                     </label>
                 </div>
 
-                <div class="d-flex justify-content-center mt-4">
-                    <button type="button" class="btn btn-sm btn-outline-secondary w-100" onclick="clearAllFilters()">Limpar Filtros</button>
+                <div class="d-flex justify-content-center mt-3">
+                    <button type="button" class="btn btn-sm btn-outline-secondary w-100 rounded-pill" onclick="clearAllFilters()">Limpar Filtros</button>
                 </div>
             </div>
         </div>
