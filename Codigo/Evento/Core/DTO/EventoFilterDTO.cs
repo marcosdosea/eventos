@@ -11,5 +11,7 @@ namespace Core.DTO
         public string? Estado { get; set; }
         public string? Cidade { get; set; }
         public bool? PossuiSubeventos { get; set; }
+        public bool? Gratuito { get; set; }
+        public bool? PossuiCertificado { get; set; }
     }
 }

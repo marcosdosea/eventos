@@ -602,7 +602,8 @@ namespace Service.Tests
                 CargaHoraria = 20,
                 TempoMinutosReserva = 15,
                 PossuiCertificado = 1,
-                InscricaoGratuita = 1
+                InscricaoGratuita = 1,
+                EventoPublico = 1
             };
 
             var eventoSemSub = new Evento
@@ -621,7 +622,8 @@ namespace Service.Tests
                 CargaHoraria = 2,
                 TempoMinutosReserva = 15,
                 PossuiCertificado = 1,
-                InscricaoGratuita = 1
+                InscricaoGratuita = 1,
+                EventoPublico = 1
             };
 
             var subevento = new Subevento
@@ -684,7 +686,8 @@ namespace Service.Tests
                 CargaHoraria = 20,
                 TempoMinutosReserva = 15,
                 PossuiCertificado = 1,
-                InscricaoGratuita = 1
+                InscricaoGratuita = 1,
+                EventoPublico = 1
             };
 
             var eventoSemSub = new Evento
@@ -703,7 +706,8 @@ namespace Service.Tests
                 CargaHoraria = 2,
                 TempoMinutosReserva = 15,
                 PossuiCertificado = 1,
-                InscricaoGratuita = 1
+                InscricaoGratuita = 1,
+                EventoPublico = 1
             };
 
             var subevento = new Subevento
@@ -754,6 +758,7 @@ namespace Service.Tests
                 Id = 301,
                 Nome = "Evento Ativo",
                 Status = "A",
+                EventoPublico = 1,
                 Estado = "SE",
                 DataInicioInscricao = DateTime.Now.AddDays(-2),
                 DataFimInscricao = DateTime.Now.AddDays(5),
@@ -765,6 +770,7 @@ namespace Service.Tests
                 Id = 302,
                 Nome = "Evento Cadastro",
                 Status = "C",
+                EventoPublico = 1,
                 Estado = "SE",
                 DataInicioInscricao = DateTime.Now.AddDays(-2),
                 DataFimInscricao = DateTime.Now.AddDays(5),
@@ -776,6 +782,7 @@ namespace Service.Tests
                 Id = 303,
                 Nome = "Evento Inativo",
                 Status = "I",
+                EventoPublico = 1,
                 Estado = "SE",
                 DataInicioInscricao = DateTime.Now.AddDays(-2),
                 DataFimInscricao = DateTime.Now.AddDays(5),
@@ -787,6 +794,7 @@ namespace Service.Tests
                 Id = 304,
                 Nome = "Evento Finalizado",
                 Status = "F",
+                EventoPublico = 1,
                 Estado = "SE",
                 DataInicioInscricao = DateTime.Now.AddDays(-2),
                 DataFimInscricao = DateTime.Now.AddDays(5),
@@ -816,6 +824,7 @@ namespace Service.Tests
                 Id = 310,
                 Nome = "Evento Valido",
                 Status = "A",
+                EventoPublico = 1,
                 Estado = "SE",
                 DataInicioInscricao = DateTime.Now.AddDays(-2),
                 DataFimInscricao = DateTime.Now.AddDays(5),
@@ -827,6 +836,7 @@ namespace Service.Tests
                 Id = 311,
                 Nome = "Evento Inscricao Vencida",
                 Status = "A",
+                EventoPublico = 1,
                 Estado = "SE",
                 DataInicioInscricao = DateTime.Now.AddDays(-10),
                 DataFimInscricao = DateTime.Now.AddDays(-1),
@@ -838,6 +848,7 @@ namespace Service.Tests
                 Id = 312,
                 Nome = "Evento Ja Aconteceu",
                 Status = "A",
+                EventoPublico = 1,
                 Estado = "SE",
                 DataInicioInscricao = DateTime.Now.AddDays(-15),
                 DataFimInscricao = DateTime.Now.AddDays(-10),
@@ -866,6 +877,7 @@ namespace Service.Tests
                 Id = 320,
                 Nome = "Evento Inscricoes Abertas",
                 Status = "A",
+                EventoPublico = 1,
                 Estado = "BA",
                 DataInicioInscricao = DateTime.Now.AddDays(-3),
                 DataFimInscricao = DateTime.Now.AddDays(4),
@@ -877,6 +889,7 @@ namespace Service.Tests
                 Id = 321,
                 Nome = "Evento Em Breve",
                 Status = "A",
+                EventoPublico = 1,
                 Estado = "BA",
                 DataInicioInscricao = DateTime.Now.AddDays(2),
                 DataFimInscricao = DateTime.Now.AddDays(10),
@@ -888,6 +901,7 @@ namespace Service.Tests
                 Id = 322,
                 Nome = "Evento Aberto Sem Data Fim Inscricao",
                 Status = "A",
+                EventoPublico = 1,
                 Estado = "BA",
                 DataInicioInscricao = DateTime.Now.AddDays(-2),
                 DataFimInscricao = null,
@@ -916,6 +930,7 @@ namespace Service.Tests
                 Id = 330,
                 Nome = "Evento Sergipe",
                 Status = "A",
+                EventoPublico = 1,
                 Estado = "SE",
                 DataInicioInscricao = DateTime.Now.AddDays(-1),
                 DataFimInscricao = DateTime.Now.AddDays(5),
@@ -927,6 +942,7 @@ namespace Service.Tests
                 Id = 331,
                 Nome = "Evento Sao Paulo",
                 Status = "A",
+                EventoPublico = 1,
                 Estado = "SP",
                 DataInicioInscricao = DateTime.Now.AddDays(-1),
                 DataFimInscricao = DateTime.Now.AddDays(5),
@@ -949,6 +965,63 @@ namespace Service.Tests
             var vitrineTodos = _eventoService.GetEventosVitrine(null).ToList();
             Assert.IsTrue(vitrineTodos.Any(e => e.Id == 330));
             Assert.IsTrue(vitrineTodos.Any(e => e.Id == 331));
+        }
+
+        [TestMethod()]
+        public void GetEventosVitrine_ExcluiEventoPrivadoEIncluiTipoAreasESemBlobCompleto()
+        {
+            var tipo = new Tipoevento { Id = 55, Nome = "Workshop" };
+            var area = _context.Areainteresses.First(a => a.Id == 1);
+            var imagemBytes = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x01, 0x02 };
+
+            var eventoPublico = new Evento
+            {
+                Id = 340,
+                Nome = "Workshop Publico",
+                Status = "A",
+                EventoPublico = 1,
+                Estado = "SE",
+                IdTipoEvento = 55,
+                IdTipoEventoNavigation = tipo,
+                ImagemPortal = imagemBytes,
+                DataInicioInscricao = DateTime.Now.AddDays(-1),
+                DataFimInscricao = DateTime.Now.AddDays(5),
+                DataInicio = DateTime.Now.AddDays(6),
+                DataFim = DateTime.Now.AddDays(10)
+            };
+            eventoPublico.IdAreaInteresses.Add(area);
+
+            var eventoPrivado = new Evento
+            {
+                Id = 341,
+                Nome = "Workshop Oculto",
+                Status = "A",
+                EventoPublico = 0,
+                Estado = "SE",
+                IdTipoEvento = 55,
+                DataInicioInscricao = DateTime.Now.AddDays(-1),
+                DataFimInscricao = DateTime.Now.AddDays(5),
+                DataInicio = DateTime.Now.AddDays(6),
+                DataFim = DateTime.Now.AddDays(10)
+            };
+
+            _context.Tipoeventos.Add(tipo);
+            _context.Eventos.AddRange(eventoPublico, eventoPrivado);
+            _context.SaveChanges();
+            _context.ChangeTracker.Clear();
+
+            var vitrine = _eventoService.GetEventosVitrine("SE").ToList();
+
+            Assert.IsFalse(vitrine.Any(e => e.Id == 341));
+            var item = vitrine.Single(e => e.Id == 340);
+            Assert.AreEqual("Workshop", item.IdTipoEventoNavigation?.Nome);
+            Assert.IsTrue(item.IdAreaInteresses.Any(a => a.Id == 1));
+            Assert.IsNotNull(item.ImagemPortal);
+            Assert.AreEqual(1, item.ImagemPortal.Length);
+
+            var capaCompleta = _eventoService.GetImagemPortal(340);
+            CollectionAssert.AreEqual(imagemBytes, capaCompleta);
+            Assert.IsNull(_eventoService.GetImagemPortal(341));
         }
 
         [TestMethod()]
