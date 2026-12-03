@@ -45,7 +45,6 @@
     box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
 }
 
-/* Cards Principais */
 .pref-card {
     background: #FFFFFF;
     border-radius: 16px;
@@ -96,7 +95,6 @@
     white-space: nowrap;
 }
 
-/* Alertas */
 .pref-alert-success {
     background-color: #ECFDF5;
     border: 1px solid #A7F3D0;
@@ -155,7 +153,6 @@
     color: #232ed0;
 }
 
-/* Cards de seleção de Áreas de Interesse */
 .pref-select-tile {
     display: flex;
     align-items: center;
@@ -209,7 +206,6 @@
     color: #10B981;
 }
 
-/* Cards de seleção de Abrangência */
 .pref-scope-card {
     display: flex;
     align-items: flex-start;
@@ -256,7 +252,6 @@
     color: #FFFFFF;
 }
 
-/* Painel de Estados com Busca (estilo .box-qrcode-custom + .cracha-search-box) */
 .pref-states-panel {
     background-color: #F8FAFC;
     border: 1px solid #E2E8F0;
@@ -338,7 +333,6 @@
     font-weight: 600;
 }
 
-/* Rodapé do Formulário */
 .pref-form-footer {
     border-top: 1px solid #F1F5F9;
     padding-top: 18px;
@@ -362,7 +356,6 @@
     color: #232ed0;
 }
 
-/* Painel Lateral: Minhas Preferências */
 .pref-empty-box {
     background-color: #F8FAFC;
     border: 1px dashed #CBD5E1;

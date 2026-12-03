@@ -270,7 +270,6 @@ body {
     }
 }
 
-/* --- Classes extraï¿½das do HTML --- */
 .inscricao-header {
     display: flex;
     align-items: center;
@@ -282,12 +281,12 @@ body {
 }
 
 .inscricao-header-img {
-    max-width: 200px; 
-    max-height: 250px; 
+    max-width: 200px;
+    max-height: 250px;
     width: auto;
     height: auto;
-    object-fit: contain; 
-    border-radius: 16px; 
+    object-fit: contain;
+    border-radius: 16px;
     box-shadow: 0 5px 15px rgba(0,0,0,0.1);
 }
 
@@ -312,10 +311,6 @@ body {
     margin-top: 10px;
 }
 
-.section-title.mt-40 {
-    margin-top: 20px;
-}
-
 .evento-sobre-text {
     line-height: 1.7;
     color: var(--text-light);
@@ -333,59 +328,10 @@ body {
     font-size: 1rem;
 }
 
-.section-description.mb-20 {
-    margin-bottom: 10px;
-}
-
 .subevent-list {
     border: none;
     padding: 0;
     margin: 0;
-}
-
-.subeventos-wrapper {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    margin-bottom: 20px;
-}
-
-.subevento-container {
-    border-left: 4px solid var(--blue-normal);
-    padding: 12px;
-    background: #fafafc;
-    border-radius: 0 10px 10px 0;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    cursor: pointer;
-    transition: background 0.2s;
-}
-
-.subevento-container:hover {
-    background: #f0f0f5;
-}
-
-.subevento-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-}
-
-.subevento-header h4 {
-    margin: 0;
-    color: var(--blue-dark);
-    font-size: 1.1rem;
-}
-
-.subevento-header p {
-    margin: 5px 0 0 0;
-    color: var(--text-light);
-    font-size: 0.9rem;
-}
-
-.subevento-checkbox-wrapper {
-    margin-left: 15px;
 }
 
 .subevento-checkbox {
@@ -425,7 +371,6 @@ body {
     margin-top: 20px;
 }
 
-/* Modal de Imagem */
 .image-modal {
     display: none;
     position: fixed;
@@ -470,13 +415,9 @@ body {
 }
 
 @keyframes zoomIn {
-    from {transform: scale(0)} 
+    from {transform: scale(0)}
     to {transform: scale(1)}
 }
-
-/* ==========================================================================
-   Tabela de Subeventos (Padrão de Design Modelo Crachá)
-   ========================================================================== */
 
 .subeventos-table-card {
     background: #FFFFFF;
@@ -662,7 +603,6 @@ body {
     border-color: var(--blue-normal);
 }
 
-/* Modal de Ementa */
 .modal-ementa-overlay {
     display: none;
     position: fixed;
@@ -785,4 +725,3 @@ body {
 .subeventos-table tr.subevento-disabled select:disabled {
     cursor: not-allowed !important;
 }
-

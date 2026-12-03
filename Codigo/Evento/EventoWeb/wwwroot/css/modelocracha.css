@@ -253,10 +253,6 @@
     font-weight: 600;
 }
 
-/* --------------------------------------------------------------------------
-   Formulário de Parâmetros (Create / Edit)
-   -------------------------------------------------------------------------- */
-
 .badge-versao-ativa {
     background-color: #EEF2FF;
     color: #232ed0;
@@ -369,10 +365,6 @@
     padding: 18px;
 }
 
-/* --------------------------------------------------------------------------
-   Live Preview do Crachá Físico (Create / Edit / Details)
-   -------------------------------------------------------------------------- */
-
 .preview-card-container {
     background-color: #EEF2FA;
     border: 1px solid #E2E8F0;
@@ -446,7 +438,6 @@
     padding: 10px 0 30px 0;
 }
 
-/* Cordão (Lanyard) */
 .lanyard-strap {
     width: 44px;
     height: 60px;
@@ -492,7 +483,6 @@
     border-radius: 0 0 6px 6px;
 }
 
-/* Cartão do Crachá */
 .cracha-physical-card {
     width: 320px;
     background: #FFFFFF;
@@ -768,17 +758,12 @@
     object-fit: contain;
 }
 
-/* --------------------------------------------------------------------------
-   Impressão
-   -------------------------------------------------------------------------- */
-
 @media print {
     @page {
         size: portrait;
         margin: 10mm;
     }
 
-    /* Oculta elementos de layout, navegação, cabeçalhos e painéis laterais */
     header,
     footer,
     nav,
@@ -809,7 +794,6 @@
         height: auto !important;
     }
 
-    /* Anula o contexto de posicionamento e padding dos containers para impressão limpa */
     .cracha-config-container,
     .cracha-details-container,
     .row,
@@ -844,7 +828,7 @@
         top: auto !important;
         left: auto !important;
         transform: none !important;
-        /* Desfaz qualquer zoom da tela na impressão */
+
         transform-origin: top center !important;
         box-shadow: none !important;
         border: 1px dashed #94A3B8 !important;
@@ -874,7 +858,6 @@
         print-color-adjust: exact !important;
     }
 
-    /* Quando imprimindo em lote, oculta a tela principal e exibe apenas o container de lote */
     body.imprimindo-lote .cracha-page-container {
         display: none !important;
     }
@@ -895,10 +878,6 @@
         margin: 0 auto 10mm auto !important;
     }
 }
-
-/* --------------------------------------------------------------------------
-   Emissão de Crachás (EmitirCracha)
-   -------------------------------------------------------------------------- */
 
 .badge-selecionados {
     background-color: #EEF2FF;
@@ -1120,8 +1099,6 @@
     gap: 4px;
 }
 
-
-/* Impressão em Lote no PDF A4 */
 .print-grid-lote {
     display: grid;
     grid-template-columns: repeat(2, 1fr);

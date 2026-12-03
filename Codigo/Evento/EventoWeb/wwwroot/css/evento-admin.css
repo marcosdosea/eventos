@@ -1,14 +1,9 @@
-/* ==========================================================================
-   Eventos (UC01 - Administrador) - Design System Boralá
-   ========================================================================== */
-
 .evento-page-container,
 .evento-delete-container {
     padding: 1.25rem 0 3rem 0;
     font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
 }
 
-/* Breadcrumb */
 .evento-breadcrumb {
     display: flex;
     align-items: center;
@@ -35,7 +30,6 @@
     font-weight: 600;
 }
 
-/* Tipografia de Cabeçalho */
 .evento-title {
     color: #232ed0;
     font-weight: 700;
@@ -51,7 +45,6 @@
     margin: 0.3rem 0 0 0;
 }
 
-/* Botões e Badges de Cabeçalho */
 .evento-back-btn {
     background-color: #FFFFFF;
     border: 1px solid #E2E8F0;
@@ -90,7 +83,6 @@
     white-space: nowrap;
 }
 
-/* Badges Pill de Status */
 .evento-pill {
     border-radius: 50px;
     padding: 6px 14px;
@@ -159,7 +151,6 @@
     flex-shrink: 0;
 }
 
-/* Cards Principais */
 .evento-card {
     background: #FFFFFF;
     border-radius: 16px;
@@ -203,7 +194,6 @@
     margin: 0.15rem 0 0 0;
 }
 
-/* Campos de Formulário */
 .evento-label {
     font-weight: 700;
     color: #1E293B;
@@ -240,7 +230,6 @@
     margin-top: 0.38rem;
 }
 
-/* Caixa Informativa de Ciclo de Vida (estilo .box-qrcode-custom) */
 .evento-info-box {
     background-color: #F0F4FF;
     border: 1px solid #DBEAFE;
@@ -273,7 +262,6 @@
     gap: 12px;
 }
 
-/* Painel Lateral: Próximos Passos do Fluxo */
 .evento-step-list {
     display: flex;
     flex-direction: column;
@@ -350,7 +338,6 @@
     text-decoration: underline;
 }
 
-/* Validação */
 .evento-validation-summary.validation-summary-valid {
     display: none;
 }
@@ -369,10 +356,6 @@
     margin: 0;
     padding-left: 1.15rem;
 }
-
-/* --------------------------------------------------------------------------
-   Index: Tabela em Card, Busca Pill e Paginação
-   -------------------------------------------------------------------------- */
 
 .evento-table-card {
     background: #FFFFFF;
@@ -530,7 +513,6 @@
     white-space: nowrap;
 }
 
-/* Ações da Tabela */
 .evento-actions-group {
     display: inline-flex;
     align-items: center;
@@ -609,7 +591,6 @@
     flex-shrink: 0;
 }
 
-/* Rodapé e Paginação */
 .evento-table-footer {
     padding: 16px 22px;
     background-color: #FFFFFF;
@@ -653,7 +634,6 @@
     color: #FFFFFF;
 }
 
-/* Estado Vazio */
 .evento-empty-box {
     background-color: #FFFFFF;
     border: 1px dashed #CBD5E1;
@@ -674,10 +654,6 @@
     font-size: 1.5rem;
     margin-bottom: 12px;
 }
-
-/* --------------------------------------------------------------------------
-   Exclusão (Delete)
-   -------------------------------------------------------------------------- */
 
 .evento-delete-card {
     background: #FFFFFF;
@@ -733,10 +709,6 @@
     overflow-wrap: anywhere;
     word-break: break-word;
 }
-
-/* --------------------------------------------------------------------------
-   Responsividade (Mobile 390px / Tablet / Desktop 1400px)
-   -------------------------------------------------------------------------- */
 
 @media (max-width: 767.98px) {
     .evento-title {

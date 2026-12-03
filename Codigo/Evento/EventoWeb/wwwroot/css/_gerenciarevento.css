@@ -67,7 +67,6 @@
     box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
 }
 
-/* Badges Pill */
 .gestor-pill {
     border-radius: 50px;
     padding: 5px 14px;
@@ -146,7 +145,6 @@
     white-space: nowrap;
 }
 
-/* Cards de Formulário e Conteúdo */
 .gestor-card {
     background: #FFFFFF;
     border-radius: 16px;
@@ -185,7 +183,6 @@
     margin: 0;
 }
 
-/* Campos de Formulário */
 .gestor-label {
     font-weight: 700;
     color: #1E293B;
@@ -240,7 +237,6 @@
     box-shadow: 0 0 0 3px rgba(35, 46, 208, 0.12);
 }
 
-/* Caixa de Switches / Regras */
 .gestor-rules-box {
     background-color: #F0F4FF;
     border: 1px solid #DBEAFE;
@@ -281,7 +277,6 @@
     border-color: #232ed0;
 }
 
-/* Upload Box (padrão upload-box-custom) */
 .gestor-upload-box {
     background-color: #F8FAFC;
     border: 1px dashed #CBD5E1;
@@ -334,7 +329,6 @@
     object-fit: cover;
 }
 
-/* Chips / Tags de Áreas de Interesse */
 .gestor-tags-list {
     display: flex;
     flex-wrap: wrap;
@@ -385,7 +379,6 @@
     font-style: italic;
 }
 
-/* Validação */
 .gestor-validation-summary.validation-summary-valid {
     display: none;
 }
@@ -405,7 +398,6 @@
     padding-left: 1.15rem;
 }
 
-/* Alertas */
 .gestor-alert {
     border-radius: 12px;
     padding: 12px 16px;
@@ -419,7 +411,6 @@
     border-radius: 10px;
 }
 
-/* Hub do Gestor (Cards de Ações Rápidas) */
 .cards-gerenciar-wrapper {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
@@ -481,7 +472,6 @@
     color: #232ed0;
 }
 
-/* Barra de Resumo do Evento no Hub */
 .gestor-event-summary {
     display: flex;
     flex-wrap: wrap;
@@ -502,7 +492,6 @@
     color: #232ed0;
 }
 
-/* Tabelas em Card */
 .gestor-table-card {
     background: #FFFFFF;
     border-radius: 16px;
@@ -655,7 +644,6 @@
     margin-bottom: 12px;
 }
 
-/* Harmonização DataTables dentro de .gestor-table-card */
 .gestor-table-card .dataTables_wrapper {
     display: grid;
     grid-template-columns: 1fr auto;
